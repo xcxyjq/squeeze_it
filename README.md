@@ -1,9 +1,9 @@
-# 捏它吧 · Squeeze It｜在线玩：https://xcxyjq.github.io/squeeze-it/
+# 捏它吧 · Squeeze It｜在线玩：https://xcxyjq.github.io/squeeze_it/
 
 打开即玩、不需要登录的 12 款解压捏捏小站：脆皮、流心、慢回弹和硅胶手感都有，支持电脑浏览器、手机和微信内打开。
 
-- 在线网址：**https://xcxyjq.github.io/squeeze-it/**
-- GitHub 仓库：**https://github.com/xcxyjq/squeeze-it**
+- 在线网址：**https://xcxyjq.github.io/squeeze_it/**
+- GitHub 仓库：**https://github.com/xcxyjq/squeeze_it**
 - 离线能力：首次联网打开后会自动缓存，之后断网也能重新进入并继续玩；
 - 评论区、访客计数和离线注意事项见文末。
 
@@ -135,5 +135,5 @@ python3 -m http.server 8000 -d static
 
 ```bash
 python3 deploy_github.py "更新说明"
-# 固定网址：https://xcxyjq.github.io/squeeze-it/
+# 固定网址：https://xcxyjq.github.io/squeeze_it/
 ```
