@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>捏它吧</title>
+  <meta name="description" content="捏它吧：12 款解压捏捏在线玩。脆皮捏捏、慢回弹、吸手指手作球、硅胶捏捏，点按、拖拽、揉搓，全体一键复原。公开访问，无需登录。">
+  <meta name="theme-color" content="#FFF8EF">
+  <meta property="og:title" content="捏它吧">
+  <meta property="og:description" content="流油咸鸭蛋、小海豹、碳酸气泡、荧光捏捏、桂花酒酿小圆子、薄荷生巧、红豆牛乳棒、生吐司、粉兔子、吸手指手作球、猫爪硅胶，在线开捏。">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/toys.css">
+</head>
+<body>
+  <a class="skip-link" href="#lab">跳到捏捏工作台</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="nav-shell">
+      <a class="brand" href="#top" aria-label="捏它吧 首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" role="presentation">
+            <path d="M24 5C36 4 43 13 43 25C43 37 35 43 24 43C12 43 5 36 5 24C5 13 12 6 24 5Z" fill="#FF6B57"/>
+            <ellipse cx="17" cy="15" rx="6" ry="3.6" transform="rotate(-28 17 15)" fill="#fff" opacity=".42"/>
+            <circle cx="18" cy="24" r="2.4" fill="#2E2924"/>
+            <circle cx="31" cy="24" r="2.4" fill="#2E2924"/>
+            <path d="M19 31c3 3.6 7.5 3.6 10.5 0" fill="none" stroke="#2E2924" stroke-width="2.8" stroke-linecap="round"/>
+            <circle cx="12.5" cy="29" r="2.6" fill="#FFD0C7" opacity=".9"/>
+            <circle cx="36.5" cy="29" r="2.6" fill="#FFD0C7" opacity=".9"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>捏它吧</strong>
+          <small>SQUEEZE IT</small>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a class="nav-link" href="#lab">捏捏工作台</a>
+      </nav>
+
+      <span class="visitor-chip" id="visitorChip" aria-live="polite" title="本站累计来访记录">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span class="visitor-chip-text">累计来访 <b data-visitor-total>—</b> 次</span>
+      </span>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ============================== HERO ============================== -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow reveal">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span>12 款热门解压捏捏</span>
+          </p>
+          <h1 class="hero-title reveal" id="hero-title">
+            捏它一下，<br>
+            <span class="hl">烦恼散架</span>。
+          </h1>
+          <div class="hero-cta reveal">
+            <a class="btn btn-dark btn-lg" id="heroStartBtn" href="#catalog">
+              去挑一个捏捏
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <button class="btn btn-ghost btn-lg" id="heroResetBtn" type="button" title="把全部捏捏恢复到最初的样子">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4.2h4.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              全体一键复原
+            </button>
+          </div>
+        </div>
+
+        <div class="hero-visual reveal" aria-label="热门捏捏预览">
+          <div class="hero-blob" aria-hidden="true"></div>
+          <div class="hero-dots" aria-hidden="true"></div>
+          <svg class="hero-spark spark-1" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2c2 11 6 16 18 18-12 2-16 7-18 18-2-11-6-16-18-18C14 18 18 13 20 2Z" fill="#FF6B57"/></svg>
+          <svg class="hero-spark spark-2" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2c2 11 6 16 18 18-12 2-16 7-18 18-2-11-6-16-18-18C14 18 18 13 20 2Z" fill="#2E2924"/></svg>
+
+          <article class="float-card card-duck">
+            <span class="card-sticker sticker-hot">人气 TOP 1</span>
+            <div class="preview-slot card-art" data-preview="duck-egg"></div>
+            <div class="float-card-info">
+              <span class="mini-tag mini-crispy">脆皮捏捏</span>
+              <h3>流油咸鸭蛋</h3>
+              <p>轻轻一捏，外壳慢慢裂开</p>
+            </div>
+            <span class="card-sparkle" aria-hidden="true">✦</span>
+          </article>
+
+          <article class="float-card card-bread">
+            <div class="preview-slot card-art" data-preview="bread"></div>
+            <div class="float-card-info">
+              <h4>生吐司</h4>
+              <span class="mini-tag mini-slow">慢回弹</span>
+            </div>
+          </article>
+
+          <article class="float-card card-paw">
+            <div class="preview-slot card-art" data-preview="silicone-paw"></div>
+            <div class="float-card-info">
+              <h4>猫爪硅胶</h4>
+              <span class="mini-tag mini-silicone">Q 弹秒回</span>
+            </div>
+          </article>
+
+          <article class="float-card card-bunny">
+            <div class="preview-slot card-art" data-preview="bunny"></div>
+          </article>
+
+          <span class="hero-curl" aria-hidden="true">
+            <svg viewBox="0 0 90 44"><path d="M84 6C62 4 34 6 18 20c-8 7-8 14 2 15 8 1 12-6 6-11" fill="none" stroke="#2E2924" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="1 7"/></svg>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== MARQUEE ============================== -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <div class="marquee-group">
+          <span>脆皮捏捏</span><i>✦</i><span>慢回弹</span><i>✦</i><span>手作球</span><i>✦</i><span>硅胶捏捏</span><i>✦</i>
+          <span>捏一下，烦恼散架</span><i>✦</i><span>12 款热门捏捏</span><i>✦</i><span>全体一键复原</span><i>✦</i>
+        </div>
+        <div class="marquee-group">
+          <span>脆皮捏捏</span><i>✦</i><span>慢回弹</span><i>✦</i><span>手作球</span><i>✦</i><span>硅胶捏捏</span><i>✦</i>
+          <span>捏一下，烦恼散架</span><i>✦</i><span>多款热门捏捏</span><i>✦</i><span>一键复原</span><i>✦</i>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== WORKBENCH ============================== -->
+    <section class="lab section" id="lab" aria-labelledby="lab-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <span class="kicker">SQUISH WORKBENCH</span>
+            <h2 id="lab-title">捏捏工作台</h2>
+          </div>
+          <p class="section-side">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            公开开放 · 无需登录 · 随时开捏
+          </p>
+        </div>
+
+        <div class="lab-grid">
+          <article class="stage-card reveal" id="stageCard" aria-label="互动捏捏舞台">
+            <div class="stage-head">
+              <div class="stage-title-wrap">
+                <span class="category-pill" id="stageCategory">脆皮捏捏</span>
+                <h3 class="stage-title" id="stageName">流油咸鸭蛋</h3>
+              </div>
+              <div class="stage-head-right">
+                <span class="stage-handle" aria-hidden="true">按住 · 拖动 · 松手</span>
+                <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="关闭音效" title="关闭音效">
+                  <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4l4.6 3.8V5.7L7.4 9.5H4Z" fill="currentColor"/><path d="M15.4 8.6a5 5 0 0 1 0 6.8M18 6a8.6 8.6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4l4.6 3.8V5.7L7.4 9.5H4Z" fill="currentColor"/><path d="m16 9 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="toy-stage" id="toyStage">
+              <div class="stage-decor" aria-hidden="true">
+                <span class="decor-word" id="stageWord">CRACK!</span>
+                <span class="decor-orb orb-a"></span>
+                <span class="decor-orb orb-b"></span>
+                <span class="decor-ring"></span>
+                <span class="decor-plus plus-a">+</span>
+                <span class="decor-plus plus-b">+</span>
+              </div>
+              <div class="toy-mount" id="toyMount"></div>
+              <div class="toy-extra" id="toyExtra"></div>
+              <div class="float-layer" id="floatLayer" aria-hidden="true"></div>
+            </div>
+
+            <div class="stage-foot">
+
+              <div class="stage-meta">
+                <div class="squish-count" title="当前捏捏次数">
+                  <b id="squishCount">0</b><span>次捏捏</span>
+                </div>
+                <button class="btn btn-reset" id="resetBtn" type="button" title="把当前捏捏恢复到最初的样子">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4.2h4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  一键复原
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <aside class="catalog reveal" id="catalog" aria-label="捏捏图鉴选择">
+            <div class="catalog-head">
+              <div>
+                <span class="kicker">COLLECTION</span>
+                <h3>捏捏图鉴 <small>12 款</small></h3>
+              </div>
+              <button class="random-btn" id="randomBtn" type="button" title="随机挑一款捏捏">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="9" r="1.4" fill="currentColor"/><circle cx="15" cy="15" r="1.4" fill="currentColor"/><circle cx="15" cy="9" r="1.4" fill="currentColor"/><circle cx="9" cy="15" r="1.4" fill="currentColor"/></svg>
+                随机
+              </button>
+            </div>
+            <div class="filter-row" id="filterRow" role="group" aria-label="按手感筛选"></div>
+            <div class="toy-list" id="toyList"></div>
+          </aside>
+        </div>
+
+        <!-- ============================== 评论区 ============================== -->
+        <section class="comments-section reveal" id="comments" aria-labelledby="comments-title">
+          <div class="comments-head">
+            <div>
+              <span class="kicker">FEEDBACK</span>
+              <h3 id="comments-title">评论区 <small>提修改 / 更新建议</small></h3>
+            </div>
+            <button class="comments-order-btn" id="commentsOrderBtn" type="button" aria-pressed="true" title="点击切换为最早在前">时间：最新在前 ↓</button>
+          </div>
+
+          <form class="comment-form" id="commentForm" autocomplete="off">
+            <div class="comment-form-fields">
+              <label class="sr-only" for="commentName">昵称（可选）</label>
+              <input class="comment-name" id="commentName" name="name" type="text" maxlength="24" placeholder="昵称（可选）" autocomplete="nickname">
+              <label class="sr-only" for="commentBody">修改或更新建议</label>
+              <textarea class="comment-body" id="commentBody" name="body" rows="3" maxlength="500" placeholder="想改哪里、想加什么捏捏？写下你的修改或更新建议…" required></textarea>
+              <button class="btn btn-dark comment-submit" type="submit" id="commentSubmit">发表建议</button>
+            </div>
+            <p class="comment-form-hint" id="commentHint" aria-live="polite">评论会保存在本站，最新发表的排在最上方。昵称不填会显示为“匿名捏捏”。</p>
+          </form>
+
+          <p class="comment-disclaimer">请友善发言，不要填写个人隐私信息；评论会长期保存在本站。</p>
+          <div class="comment-list" id="commentList" aria-live="polite"></div>
+          <p class="comment-empty" id="commentEmpty" hidden>还没有评论，来提第一条修改建议吧。</p>
+        </section>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <a class="brand brand-footer" href="#top" aria-label="回到首页">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" role="presentation">
+              <path d="M24 5C36 4 43 13 43 25C43 37 35 43 24 43C12 43 5 36 5 24C5 13 12 6 24 5Z" fill="#FF6B57"/>
+              <circle cx="18" cy="24" r="2.4" fill="#2E2924"/><circle cx="31" cy="24" r="2.4" fill="#2E2924"/>
+              <path d="M19 31c3 3.6 7.5 3.6 10.5 0" fill="none" stroke="#2E2924" stroke-width="2.8" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="brand-text"><strong>捏它吧</strong><small>SQUEEZE IT</small></span>
+        </a>
+        <p>把压力，捏成一块小圆饼。<br>站内都是互动玩具，不是真食物，请放心“云吃”。</p>
+      </div>
+      <div class="footer-links">
+        <a href="#lab">捏捏工作台</a>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 捏它吧 · squeeze_it</span>
+        <span class="footer-visits">累计来访 <b data-visitor-total>—</b> 次</span>
+        <a class="back-top" href="#top">回到顶部 <span aria-hidden="true">↑</span></a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>
