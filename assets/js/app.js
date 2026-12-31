@@ -643,15 +643,16 @@ function applyVisitorData(data) {
   }
 }
 
-function setVisitorOffline() {
+function setVisitorOffline(reason = 'offline') {
+  const offline = reason === 'offline';
   els.visitorChip.classList.add('is-offline');
-  els.visitorChip.title = '访客统计服务暂时不可用，请确认后端已启动';
+  els.visitorChip.title = offline ? '当前没有网络，离线访问不会计入访客统计' : '访客统计服务暂时不可用，请稍后再试';
   const chipText = els.visitorChip.querySelector('.visitor-chip-text');
-  if (chipText) chipText.textContent = '访客统计 · 离线';
+  if (chipText) chipText.textContent = offline ? '当前无网络 · 未计入来访' : '访客统计 · 暂不可用';
   if (els.boardStatus) {
     els.boardStatus.classList.add('is-offline');
     const statusText = els.boardStatus.querySelector('span');
-    if (statusText) statusText.textContent = '统计服务离线';
+    if (statusText) statusText.textContent = offline ? '当前无网络' : '统计服务离线';
   }
   $$('[data-visitor-total], [data-visitor-unique], [data-visitor-today]').forEach((el) => {
     el.textContent = '—';
@@ -711,6 +712,10 @@ async function initStaticVisitors() {
 }
 
 async function initVisitors() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    setVisitorOffline('offline');
+    return;
+  }
   const request = async (method) => {
     const response = await fetch('/api/visits', {
       method,
@@ -736,17 +741,33 @@ async function initVisitors() {
     console.warn('[捏它吧] 本地访客统计暂不可用，改用公网计数器：', error);
   }
   try {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setVisitorOffline('offline');
+      return;
+    }
     await initStaticVisitors();
   } catch (error) {
     console.warn('[捏它吧] 访客统计暂不可用：', error);
-    setVisitorOffline();
+    setVisitorOffline(typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'unavailable');
   }
 }
 
 // --------------------------------------------------------------------------- //
 // 启动
 // --------------------------------------------------------------------------- //
+function initOfflineSupport() {
+  if (!('serviceWorker' in navigator)) return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch((error) => {
+      console.warn('[捏它吧] 离线缓存注册失败：', error);
+    });
+  });
+}
+
 function init() {
+  initOfflineSupport();
+  window.addEventListener('offline', () => setVisitorOffline('offline'));
+  window.addEventListener('online', () => initVisitors());
   ensurePreviewDefs();
   hydratePreviews();
   renderFilterChips();

@@ -576,7 +576,7 @@ export function mountChemPouch(root, ctx, cfg) {
     const ox = clamp(origin.x, 72, 328);
     const oy = clamp(origin.y, 164, 340);
     for (let i = 0; i < count; i += 1) {
-      if (bubblesLayer.querySelectorAll('.chem-bubble').length >= 900) break;
+      if (bubblesLayer.querySelectorAll('.chem-bubble').length >= 240) break;
       const c = document.createElementNS(SVG_NS, 'circle');
       const r = rand(4.2, 12.4);
       const rawX = clamp(ox + rand(-24, 24), 62, 338);
@@ -660,8 +660,8 @@ export function mountChemPouch(root, ctx, cfg) {
     if (!reacted || !cfg.inflate || !root.isConnected) return;
     const origin = lastBrokenOrigin || { x: 200, y: 300 };
     const rising = bubblesLayer.querySelectorAll('.chem-bubble.is-rise').length;
-    if (rising < 70) {
-      const n = randInt(4, 6);
+    if (rising < 32) {
+      const n = randInt(2, 4);
       for (let i = 0; i < n; i += 1) spawnRisingBubble(origin);
     }
     later(keepRisingBubbles, randInt(420, 680));
@@ -677,7 +677,8 @@ export function mountChemPouch(root, ctx, cfg) {
     const localSinkMax = 344 + (INFLATE_BELLY - BUBBLE_SINK) * level;
     const oy = clamp(origin.y - sink, 150 - sink, localSinkMax);
     const existing = bubblesLayer.querySelectorAll('.chem-bubble').length;
-    const total = Math.min(count, Math.max(0, 900 - existing));
+    const total = Math.min(count, Math.max(0, 220 - existing));
+    const frag = document.createDocumentFragment();
     let made = 0;
     for (let i = 0; i < total; i += 1) {
       if (i % 5 === 0) { spawnRisingBubble({ x: ox + rand(-22, 22), y: oy + rand(-18, 18) }); continue; }
@@ -709,7 +710,9 @@ export function mountChemPouch(root, ctx, cfg) {
       c.setAttribute('stroke-opacity', '0.96');
       c.setAttribute('data-bubble-id', bid);
       c.style.animationDelay = `${rand(0, 1.8).toFixed(2)}s`;
-      bubblesLayer.appendChild(c);
+      frag.appendChild(c);
+      made += 1;
+      if (i % 2 === 1) continue;
       const glint = document.createElementNS(SVG_NS, 'circle');
       glint.setAttribute('cx', (x - r * 0.32).toFixed(1));
       glint.setAttribute('cy', (y - r * 0.36).toFixed(1));
@@ -718,9 +721,9 @@ export function mountChemPouch(root, ctx, cfg) {
       glint.setAttribute('opacity', '.9');
       glint.setAttribute('class', 'chem-bubble-glint');
       glint.setAttribute('data-bubble-id', bid);
-      bubblesLayer.appendChild(glint);
-      made += 1;
+      frag.appendChild(glint);
     }
+    if (made || frag.childNodes.length) bubblesLayer.appendChild(frag);
     return made;
   }
 
@@ -1136,7 +1139,7 @@ export function mountChemPouch(root, ctx, cfg) {
     createFoam(origin.x);
     if (cfg.inflate) {
       // 捏碎的那一块周围立刻鼓出一大堆白色气泡，停在原地，之后再按就能按破
-      createSteadyBubbles(origin, 320);
+      createSteadyBubbles(origin, 64);
     } else {
       createBubbles(cfg.bubbleCount || 16, origin);
     }
@@ -1211,7 +1214,7 @@ export function mountChemPouch(root, ctx, cfg) {
       lastBrokenOrigin = pressOrigin;
       if (cfg.flash) react(event, blockOrigin, block.size);
       else if (!reacted) react(event, pressOrigin, block.size);
-      else if (cfg.inflate) growBag(event, inflateStep(), pressOrigin, randInt(240, 310));
+      else if (cfg.inflate) growBag(event, inflateStep(), pressOrigin, randInt(36, 48));
     }
     updateExtra();
   }
@@ -1244,7 +1247,7 @@ export function mountChemPouch(root, ctx, cfg) {
       const quiet = allBroken();
       const popped = popSteadyBubblesNear(point, 38);
       // 每次按在袋面，都从手指按下的位置再冒出一小簇固定气泡
-      const added = createSteadyBubbles(point, quiet ? 28 : 42);
+      const added = createSteadyBubbles(point, quiet ? 12 : 20);
       if (added && !quiet) ctx.sound.fizz(rand(1.02, 1.22), 0.24);
       if (popped) {
         // 按在气泡上：气泡当场捏破，并带出比捏碎脆皮块时更小、更轻的水声、气泡声和吱吱声
