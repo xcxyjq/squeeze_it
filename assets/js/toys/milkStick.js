@@ -78,9 +78,9 @@ const meta = {
   descriptor: '透明袋装牛乳',
   cardMeta: '脆皮 · 并排牛乳棒',
   bag: false, // 敲一敲声：无袋干脆敲击，脆度最低，再闷一点、再小声一点
-  knockCrisp: 0.65,
-  knockMuffle: 0.58,
-  knockPitch: 0.72,
+  knockCrisp: 0.5,
+  knockMuffle: 0.74,
+  knockPitch: 0.62,
   tip: '透明袋里灌着乳白牛乳，5 根白色脆皮牛乳棒并排挤在一起；捏碎后按到牛乳棒的边缘，红豆内馅会从按到的边界往外摊开、混进牛乳里，牛乳棒不会变扁消失，全捏碎后是软糯的沙沙声。',
   theme: {
     bg: '#FFDFD7',

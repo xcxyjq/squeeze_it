@@ -1,6 +1,6 @@
 // 荧光捏捏 · 脆皮捏捏
 // 饺子形透明袋里装着药水和几块裹蜡脆皮块。捏碎脆皮块后，里面的鲁米诺粉末混合发生反应，在暗处亮起蓝光。
-import { mountChemPouch } from './chemPouch.js';
+import { mountChemPouch } from './chemPouch.js?v=20270101r';
 
 const meta = {
   id: 'luminol',
@@ -10,6 +10,7 @@ const meta = {
   descriptor: '鲁米诺反应',
   cardMeta: '脆皮 · 饺子袋暗处发蓝光',
   bag: true, // 敲一敲声：有袋子更闷，没袋子更脆
+  knockPitch: 0.82,
   waterKnock: true, // 敲一敲时带出咕叽咕叽的水声
   tip: '圆滚滚的透明袋里泡着 4~6 块随机摆放的脆皮块（淡蓝星星、淡黄月亮、淡粉蝴蝶、淡紫小花）；捏碎哪一块，蓝光就只从那一块周围亮起来，不会整袋背景变色。',
   theme: {

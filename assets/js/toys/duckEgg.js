@@ -6,6 +6,12 @@ import { registerDamage, pulseClass } from '../shellCrack.js';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const EGG_PATH = 'M180 34C238 34 303 150 303 264C303 356 250 408 180 408C110 408 57 356 57 264C57 150 122 34 180 34Z';
 const YOLK = { x: 180, y: 236, r: 96 };
+// 永久保留的碎屑元素要有上限，否则捏久了 SVG 节点无限增长会掉帧、闪烁
+const MAX_DENTS = 80;
+const MAX_CRACK_GROUPS = 140;
+const MAX_SHARDS = 260;
+const MAX_OIL_BLOBS = 70;
+const MAX_DRIPS = 50;
 
 const meta = {
   id: 'duck-egg',
@@ -15,8 +21,8 @@ const meta = {
   descriptor: '捏碎蛋黄才流油',
   cardMeta: '脆皮 · 捏碎蛋黄才流油',
   bag: true, // 敲一敲声：改用真空捏捏的隔袋闷响
-  knockCrisp: 1.7,
-  knockPitch: 1.1,
+  knockCrisp: 3.8,
+  knockPitch: 1.6,
   tip: '整颗蛋壳都能按裂，蛋白和蛋黄爆浆后可以从任意位置抓起拖拽，沿途会连续混成流动的橙黄馅料。',
   theme: {
     bg: '#FFE5A1',
@@ -169,6 +175,23 @@ const meta = {
     let yolkBurst = false;
     let oilHinted = false;
     let eggZones = [];
+    const lastPulse = new WeakMap();
+
+    // 达到上限后只停止新增，不再移除已有元素；反复移除旧碎片会让画面闪烁
+    function appendShard(el) {
+      if (shardsLayer.childElementCount >= MAX_SHARDS) return false;
+      shardsLayer.appendChild(el);
+      return true;
+    }
+
+    // 同一个破口反复触发同一个动画会不停强制重排，容易造成画面闪烁和卡顿
+    function pulseEgg(el, cls, force = false) {
+      if (!el) return;
+      const now = performance.now();
+      if (!force && now - (lastPulse.get(el) || 0) < 140) return;
+      lastPulse.set(el, now);
+      pulseClass(el, cls);
+    }
 
     function isInsideEgg(x, y) {
       try {
@@ -197,6 +220,7 @@ const meta = {
     }
 
     function addDent(p, radius) {
+      if (dentsLayer.childElementCount >= MAX_DENTS) return;
       const ellipse = document.createElementNS(SVG_NS, 'ellipse');
       ellipse.setAttribute('cx', clamp(p.x, 68, 292).toFixed(1));
       ellipse.setAttribute('cy', clamp(p.y, 52, 396).toFixed(1));
@@ -208,6 +232,7 @@ const meta = {
     }
 
     function addCrackPair(x, y, angle, length, segments) {
+      if (cracksLayer.childElementCount >= MAX_CRACK_GROUPS) return [];
       const { d, pts } = jaggedPath(x, y, angle, length, segments, 0.58);
       const g = document.createElementNS(SVG_NS, 'g');
       g.setAttribute('class', 'crack-pair');
@@ -248,7 +273,7 @@ const meta = {
         shard.setAttribute('opacity', rand(0.86, 0.97).toFixed(2));
         markFreshShard(shard);
         shard.setAttribute('transform', `rotate(${rand(-60, 60).toFixed(0)} ${sx.toFixed(1)} ${sy.toFixed(1)})`);
-        shardsLayer.appendChild(shard);
+        appendShard(shard);
       }
     }
 
@@ -263,7 +288,7 @@ const meta = {
       flake.setAttribute('opacity', rand(0.9, 0.98).toFixed(2));
       markFreshShard(flake, 'egg-shell-flake');
       flake.setAttribute('transform', `rotate(${rand(-70, 70).toFixed(0)} ${sx.toFixed(1)} ${sy.toFixed(1)})`);
-      shardsLayer.appendChild(flake);
+      appendShard(flake);
     }
 
     function oilCircleFits(x, y, rx, ry) {
@@ -289,6 +314,7 @@ const meta = {
 
     function addOil(p, strength = 1) {
       oilCount += 1;
+      if (oilLayer.querySelectorAll('.egg-oil-blob').length >= MAX_OIL_BLOBS) return;
       // 一半油花微微泛红，另一半更大更粗
       const isRed = oilCount % 2 === 0;
       const isBig = !isRed;
@@ -333,7 +359,7 @@ const meta = {
         drip.setAttribute('stroke-width', (isBig ? baseWidth * 2 : baseWidth).toFixed(1));
         drip.setAttribute('stroke-linecap', 'round');
         drip.setAttribute('class', 'egg-drip');
-        dripsLayer.appendChild(drip);
+        if (dripsLayer.childElementCount < MAX_DRIPS) dripsLayer.appendChild(drip);
       }
     }
 
@@ -432,11 +458,11 @@ const meta = {
     function addEggZone(p, drag) {
       const qx = clamp(p.x, 64, 296);
       const qy = clamp(p.y, 40, 404);
-      const res = registerDamage(eggZones, qx, qy, { merge: drag ? 16 : 26, maxZones: 60 });
+      const res = registerDamage(eggZones, qx, qy, { merge: drag ? 16 : 26, maxZones: 60, repeatAtMax: true });
       const { zone, level, isNew, repeat } = res;
       if (repeat) {
         // 同一个位置已经被捏烂，不再叠新破口/新内馅
-        if (zone.patch) pulseClass(zone.patch, 'is-bumping');
+        pulseEgg(zone.patch, 'is-bumping');
         return res;
       }
       zone.level = level;
@@ -464,7 +490,7 @@ const meta = {
           freshPatch = true;
         }
         zone.patch.setAttribute('d', organicBlobPath(zone.x, zone.y, radius, radius * 0.94, 0.17, zone.x * 0.05));
-        pulseClass(zone.patch, freshPatch ? 'is-pulsing' : 'is-bumping');
+        pulseEgg(zone.patch, freshPatch ? 'is-pulsing' : 'is-bumping', freshPatch);
 
         const gleam = document.createElementNS(SVG_NS, 'ellipse');
         gleam.setAttribute('cx', (zone.x - radius * 0.26).toFixed(1));
@@ -497,7 +523,7 @@ const meta = {
         shard.setAttribute('opacity', rand(0.86, 0.97).toFixed(2));
         markFreshShard(shard);
         shard.setAttribute('transform', `rotate(${rand(-60, 60).toFixed(0)} ${sx.toFixed(1)} ${sy.toFixed(1)})`);
-        shardsLayer.appendChild(shard);
+        appendShard(shard);
       }
     }
 
@@ -541,7 +567,31 @@ const meta = {
       blob.setAttribute('fill', '#FFFDF7');
       blob.setAttribute('stroke', 'none');
       blob.setAttribute('stroke-width', '0');
-      pulseClass(blob, fresh ? 'is-pulsing' : 'is-bumping');
+      pulseEgg(blob, fresh ? 'is-pulsing' : 'is-bumping', fresh);
+    }
+
+    function openEggInner(p, level, zone) {
+      if (isYolkPoint(p)) return;
+      const dx = p.x - 180;
+      const dy = p.y - 246;
+      const d = Math.hypot(dx, dy) || 1;
+      const boundary = eggBoundaryDist(dx / d, dy / d);
+      if (d >= boundary * 0.7) return;
+      // 非蛋黄区的内部按压也会出现一块没有描边的白色蛋白破口
+      let blob = zone.innerEl;
+      const fresh = !blob;
+      if (!blob) {
+        blob = document.createElementNS(SVG_NS, 'path');
+        blob.setAttribute('class', 'egg-edge-open egg-inner-open');
+        edgeOpensLayer.appendChild(blob);
+        zone.innerEl = blob;
+      }
+      const r = [0, 8, 14, 22, 32][level];
+      blob.setAttribute('d', organicBlobPath(zone.x, zone.y, r * 1.08, r * 0.94, 0.16, zone.x * 0.05 + level));
+      blob.setAttribute('fill', '#FFFDF7');
+      blob.setAttribute('stroke', 'none');
+      blob.setAttribute('stroke-width', '0');
+      pulseEgg(blob, fresh ? 'is-pulsing' : 'is-bumping', fresh);
     }
 
     function addCrushedEggBits(zone) {
@@ -557,7 +607,7 @@ const meta = {
         shard.setAttribute('fill', pick(colors));
         shard.setAttribute('opacity', rand(0.6, 0.88).toFixed(2));
         markFreshShard(shard);
-        shardsLayer.appendChild(shard);
+        appendShard(shard);
       }
     }
 
@@ -586,8 +636,10 @@ const meta = {
       }
       addZoneShards(zone, level, isNew);
       openEggEdge(p, level, zone);
-      // 只有同一个位置被捏到第二下、蛋黄真的破开后才流油；第一下只是裂开一道缝
-      if (overYolk && level >= 2) {
+      if (!overYolk && level >= 2) openEggInner(p, level, zone);
+      // 每个蛋黄区域只在第一次被捏破时流一次油，之后不会反复叠加
+      if (overYolk && level >= 2 && !zone.oiled) {
+        zone.oiled = true;
         yolkBurst = true;
         const blobs = level >= 3 ? 2 : 1;
         for (let i = 0; i < blobs; i += 1) {
@@ -630,10 +682,7 @@ const meta = {
       deformEgg(p, drag, angle);
       addDent(p, drag ? rand(24, 34) : rand(40, 54));
       const hit = addCracks(p, { drag, angle });
-      if (hit.repeat) {
-        ctx.sound.squish(rand(1.02, 1.2));
-        ctx.sound.crinkle(rand(0.9, 1.08), 0.6);
-      } else if (drag || hit.level >= 2) {
+      if (drag || hit.level >= 2) {
         ctx.sound.crunch(rand(0.95, 1.22));
       } else {
         ctx.sound.crisp(rand(0.9, 1.14), { strength: 0.9 });

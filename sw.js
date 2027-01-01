@@ -1,5 +1,5 @@
 /** 捏它吧离线缓存：首次联网打开后，断网也能继续进入固定网址 */
-const CACHE_NAME = 'squeeze-it-offline-v2';
+const CACHE_NAME = 'squeeze-it-offline-v19';
 const ASSETS = [
   "./",
   "assets/css/style.css",

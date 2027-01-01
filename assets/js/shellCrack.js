@@ -6,7 +6,7 @@ export function damageLevel(hits) {
   return 4;
 }
 
-export function registerDamage(zones, x, y, { merge = 24, maxZones = 5 } = {}) {
+export function registerDamage(zones, x, y, { merge = 24, maxZones = 5, repeatAtMax = false } = {}) {
   let best = null;
   let bestD = merge;
   for (const z of zones) {
@@ -20,11 +20,12 @@ export function registerDamage(zones, x, y, { merge = 24, maxZones = 5 } = {}) {
     best = zones.reduce((a, b) => (Math.hypot(a.x - x, a.y - y) <= Math.hypot(b.x - x, b.y - y) ? a : b));
   }
   if (best) {
-    // 露馅后仍然保留脆皮碎片；继续按压应继续产生裂纹和碎片，而不是把这块变成不可交互的死区。
+    // 已经捏到最碎的区域：继续按压只做轻微回弹反馈，不再无限堆叠裂纹、碎片和强制重排。
+    const repeat = repeatAtMax && best.level >= 4;
     best.hits += 1;
     const level = damageLevel(best.hits);
     best.level = Math.max(best.level, level);
-    return { zone: best, isNew: false, level: best.level, repeat: false };
+    return { zone: best, isNew: false, level: best.level, repeat };
   }
   const zone = { x, y, hits: 1, level: 1 };
   zones.push(zone);

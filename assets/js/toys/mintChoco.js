@@ -52,8 +52,9 @@ const meta = {
             <rect class="mint-shell-outline" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="${p.rx}" fill="none" stroke="#C4967C" stroke-width="1" opacity=".1"/>
           </g>
           <g clip-path="url(#${uid}-c${i})">
-            <g class="mint-holes"></g>
+            <!-- 裂痕先画在巧克力壳上，再由露出的薄荷内馅盖住，避免裂痕留在内馅表面 -->
             <g class="mint-cracks"></g>
+            <g class="mint-holes"></g>
             <g class="mint-reveal"></g>
           </g>
           <g class="mint-edge-opens"></g>

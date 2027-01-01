@@ -6,13 +6,19 @@ import { createSlowDentEngine } from '../dentEngine.js';
 import { createSlowSurface } from './slowSurface.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+// 轮廓与锚点参考 references/bunny.png：大双峰耳朵 + 单独的脑袋 + 独立的小身子
+// 脑袋是独立的一整块，横向宽、纵向扁，上窄下宽（扁脸倒过来）
 const BODY_PATH =
-  'M200 166C270 166 324 204 326 274C328 322 306 350 278 362C286 382 274 410 248 420C226 428 212 414 200 400C188 414 174 428 152 420C126 410 114 382 122 362C94 350 72 322 74 274C76 204 130 166 200 166Z';
-// 两只又大又胖的耳朵并拢成一整块（一个完整的双峰轮廓，中间没有分割线）；
-// 耳朵整体作为一组一起拉伸 / 摆动，任何时候都不会分开。
-const EARS_PATH = 'M150 222C118 194 110 140 120 86C128 40 152 10 179 10C192 10 199 18 200 32C201 18 208 10 221 10C248 10 272 40 280 86C290 140 282 194 250 222Z';
-const EAR_LEFT_INNER = 'M170 196C148 172 141 130 147 90C152 58 172 36 187 46C198 55 199 92 196 124C194 152 190 178 186 196Z';
-const EAR_RIGHT_INNER = 'M230 196C252 172 259 130 253 90C248 58 228 36 213 46C202 55 201 92 204 124C206 152 210 178 214 196Z';
+  'M200 348C258 348 298 332 310 300C322 266 312 222 272 196C248 180 222 172 200 172C178 172 152 180 128 196C88 222 78 266 90 300C102 332 142 348 200 348Z';
+// 身子在脑袋下方：中间身体比之前收窄 1/4（约 144 宽），左右胳膊对称紧贴身体两侧，腿部曲线更圆
+const TORSO_PATH =
+  'M200 274C236 274 260 284 278 296C286 300 288 310 288 320L288 350C288 362 281 371 273 371C265 371 258 362 258 350L258 381C258 394 251 403 235 406C219 409 206 403 200 394C194 403 181 409 165 406C149 403 142 394 142 381L142 350C142 362 135 371 127 371C119 371 112 362 112 350L112 320C112 310 114 300 122 296C140 284 164 274 200 274Z';
+// 两只耳朵是一整块双峰轮廓，耳根向下延伸成圆弧藏到脑袋后面
+const EARS_PATH =
+  'M100 208C93.7 197.3 84.7 192.5 78 182C71.3 171.5 64 157.3 60 145C56 132.7 54.8 119.5 54 108C53.2 96.5 53.7 84.8 55 76C56.3 67.2 58.8 61.2 62 55C65.2 48.8 68.7 44.2 74 39C79.3 33.8 87.7 28 94 24C100.3 20 105.7 17.2 112 15C118.3 12.8 124.7 11.5 132 11C139.3 10.5 148.7 11 156 12C163.3 13 168.7 13.7 176 17C183.3 20.3 192 32 200 32C208 32 216.7 20.3 224 17C231.3 13.7 236.7 13 244 12C251.3 11 260.7 10.5 268 11C275.3 11.5 281.7 12.8 288 15C294.3 17.2 299.7 20 306 24C312.3 28 320.7 33.8 326 39C331.3 44.2 334.8 48.8 338 55C341.2 61.2 343.7 67.2 345 76C346.3 84.8 346.8 96.5 346 108C345.2 119.5 344 132.7 340 145C336 157.3 328.7 171.5 322 182C315.3 192.5 306.3 197.3 300 208C296 217 284 223 264 229C246 236 224 241 200 241C176 241 154 236 136 229C116 223 104 217 100 208Z';
+// 耳内粉红块以 (0,0) 为中心，放置时左右各自旋转，让上端微微往外倾斜
+const INNER_EAR_PATH =
+  'M0 -78C20 -78 32 -52 32 -20C32 8 26 34 20 54C14 68 7 74 0 74C-7 74 -14 68 -20 54C-26 34 -32 8 -32 -20C-32 -52 -20 -78 0 -78Z';
 
 function seeded(seed) {
   let a = seed >>> 0;
@@ -49,16 +55,22 @@ const meta = {
         <div class="bunny-wrap">
           <svg class="toy-svg bunny-svg" viewBox="0 0 400 440" role="img" aria-label="毛茸茸的粉兔子慢回弹捏捏，并排居中的两只耳朵可以拉扯，按下去会慢慢鼓回来">
             <defs>
+              <radialGradient id="${uid}-face" cx=".34" cy=".24" r=".86">
+                <stop offset="0" stop-color="#FFDDE9"/>
+                <stop offset=".45" stop-color="#FFD9E7"/>
+                <stop offset=".8" stop-color="#FFD6E5"/>
+                <stop offset="1" stop-color="#FFD2E2"/>
+              </radialGradient>
               <radialGradient id="${uid}-body" cx=".34" cy=".24" r=".86">
-                <stop offset="0" stop-color="#FFF8FB"/>
-                <stop offset=".38" stop-color="#FFE1EB"/>
-                <stop offset=".76" stop-color="#F7B8CF"/>
-                <stop offset="1" stop-color="#E596B4"/>
+                <stop offset="0" stop-color="#FFDDE9"/>
+                <stop offset=".45" stop-color="#FFD8E6"/>
+                <stop offset=".8" stop-color="#FFD5E4"/>
+                <stop offset="1" stop-color="#FFD2E2"/>
               </radialGradient>
               <linearGradient id="${uid}-ear" x1=".18" y1="0" x2=".82" y2="1">
-                <stop offset="0" stop-color="#FFF6F9"/>
-                <stop offset=".45" stop-color="#FBC6D8"/>
-                <stop offset="1" stop-color="#EC9DBA"/>
+                <stop offset="0" stop-color="#FFDDE9"/>
+                <stop offset=".45" stop-color="#FFD8E6"/>
+                <stop offset="1" stop-color="#FFD3E3"/>
               </linearGradient>
               <radialGradient id="${uid}-inner-ear" cx=".5" cy=".42" r=".62">
                 <stop offset="0" stop-color="#F6A7C0"/>
@@ -72,8 +84,8 @@ const meta = {
               </radialGradient>
               <radialGradient id="${uid}-shade" cx=".5" cy=".42" r=".66">
                 <stop offset=".55" stop-color="#A94D77" stop-opacity="0"/>
-                <stop offset=".88" stop-color="#A94D77" stop-opacity=".16"/>
-                <stop offset="1" stop-color="#8E3D63" stop-opacity=".3"/>
+                <stop offset=".88" stop-color="#A94D77" stop-opacity=".1"/>
+                <stop offset="1" stop-color="#8E3D63" stop-opacity=".2"/>
               </radialGradient>
               <radialGradient id="${uid}-dent" cx=".5" cy=".5" r=".5">
                 <stop offset="0" stop-color="#C86B91" stop-opacity=".32"/>
@@ -107,60 +119,68 @@ const meta = {
               <filter id="${uid}-fuzz-blur" x="-14%" y="-10%" width="128%" height="120%">
                 <feGaussianBlur stdDeviation=".55"/>
               </filter>
-              <clipPath id="${uid}-clip"><path d="${BODY_PATH}"/></clipPath>
+              <clipPath id="${uid}-clip"><path d="${BODY_PATH}"/><path d="${TORSO_PATH}"/></clipPath>
             </defs>
 
             <!-- 两只又大又胖、并拢成一整块的毛绒长耳朵：一个整体轮廓，没有中间的分割线，可以揪着一起往外拉 -->
             <g class="bunny-ears">
-              <path d="${EARS_PATH}" fill="#FFD9E7" filter="url(#${uid}-fuzz-soft)" opacity=".9"/>
-              <path d="${EARS_PATH}" fill="#FFD4E4" filter="url(#${uid}-fluff-ear)" opacity=".97"/>
+              <path d="${EARS_PATH}" fill="#FFDDE9" filter="url(#${uid}-fuzz-soft)" opacity=".9"/>
+              <path d="${EARS_PATH}" fill="#FFD8E6" filter="url(#${uid}-fluff-ear)" opacity=".97"/>
               <path class="bunny-ear-shape" d="${EARS_PATH}" fill="url(#${uid}-ear)" stroke="rgba(160, 64, 100, .16)" stroke-width="1.2"/>
-              <path d="${EAR_LEFT_INNER}" fill="url(#${uid}-inner-ear)" opacity=".74"/>
-              <path d="${EAR_RIGHT_INNER}" fill="url(#${uid}-inner-ear)" opacity=".74"/>
-              <path d="M136 112C134 76 142 44 162 22" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity=".36" filter="url(#${uid}-blur-sm)"/>
-              <path d="M264 112C266 76 258 44 238 22" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity=".36" filter="url(#${uid}-blur-sm)"/>
-              <path d="M176 184C174 148 177 100 184 62" fill="none" stroke="#FFE9F1" stroke-width="2.4" stroke-linecap="round" opacity=".5"/>
-              <path d="M224 184C226 148 223 100 216 62" fill="none" stroke="#FFE9F1" stroke-width="2.4" stroke-linecap="round" opacity=".5"/>
+              <path d="${INNER_EAR_PATH}" transform="translate(140 138) rotate(-15)" fill="url(#${uid}-inner-ear)" opacity=".74"/>
+              <path d="${INNER_EAR_PATH}" transform="translate(260 138) rotate(15)" fill="url(#${uid}-inner-ear)" opacity=".74"/>
               <!-- 并拢处只用很柔很淡的一道阴影暗示两只耳朵贴在一起，不再画竖直的线 -->
-              <path d="M200 36C198 78 198 140 200 198" fill="none" stroke="#E79EB9" stroke-width="10" stroke-linecap="round" opacity=".18" filter="url(#${uid}-blur-sm)"/>
+              <path d="M200 36C198 86 198 160 200 228" fill="none" stroke="#E79EB9" stroke-width="10" stroke-linecap="round" opacity=".16" filter="url(#${uid}-blur-sm)"/>
               <g class="bunny-ear-fuzz" pointer-events="none" filter="url(#${uid}-fuzz-blur)"></g>
             </g>
 
-            <!-- 毛茸茸的身体：外圈绒毛光晕 + 细碎毛边 + 柔和的软胶本体 -->
-            <path d="${BODY_PATH}" fill="#FFDCE9" filter="url(#${uid}-fuzz-soft)" opacity=".85"/>
-            <path d="${BODY_PATH}" fill="#FFD3E3" filter="url(#${uid}-fluff)" opacity=".96"/>
-            <path class="bunny-body" d="${BODY_PATH}" fill="url(#${uid}-body)" stroke="rgba(160, 64, 100, .2)" stroke-width="1.3"/>
-            <g clip-path="url(#${uid}-clip)">
-              <path d="${BODY_PATH}" fill="url(#${uid}-shade)"/>
-              <ellipse cx="200" cy="336" rx="102" ry="76" fill="url(#${uid}-belly)" opacity=".8"/>
-              <ellipse cx="132" cy="196" rx="56" ry="30" transform="rotate(-32 132 196)" fill="#FFFFFF" opacity=".34" filter="url(#${uid}-blur)"/>
-              <path d="M118 186C136 156 168 140 196 140C164 152 140 170 126 196Z" fill="#FFFFFF" opacity=".34" filter="url(#${uid}-blur-sm)"/>
-              <ellipse cx="200" cy="394" rx="118" ry="24" fill="#8E3D63" opacity=".13" filter="url(#${uid}-blur)"/>
-              <ellipse cx="142" cy="290" rx="24" ry="13" fill="#EF8AAE" opacity=".28" filter="url(#${uid}-blur-sm)"/>
-              <ellipse cx="258" cy="290" rx="24" ry="13" fill="#EF8AAE" opacity=".28" filter="url(#${uid}-blur-sm)"/>
-              <ellipse cx="200" cy="294" rx="36" ry="24" fill="#FFF7FA" opacity=".32" filter="url(#${uid}-blur-sm)"/>
-
-              <!-- 细密的绒毛纹理 -->
-              <g class="bunny-nap"></g>
-
-              <!-- 豆豆眼：小而亮，减少卡通感 -->
-              <g class="bunny-eye-open" fill="#422431">
-                <ellipse cx="160" cy="254" rx="5.8" ry="7.4"/>
-                <ellipse cx="240" cy="254" rx="5.8" ry="7.4"/>
-                <circle cx="162.2" cy="250.6" r="2.1" fill="#FFFFFF" opacity=".9"/>
-                <circle cx="242.2" cy="250.6" r="2.1" fill="#FFFFFF" opacity=".9"/>
+            <!-- 独立的小身子：整组都在脑袋后面，绒毛和涂层不会跑到脸上 -->
+            <g class="bunny-torso-group">
+              <path d="${TORSO_PATH}" fill="#FFDDE9" filter="url(#${uid}-fuzz-soft)" opacity=".85"/>
+              <path d="${TORSO_PATH}" fill="#FFD8E6" filter="url(#${uid}-fluff)" opacity=".96"/>
+              <path class="bunny-torso" d="${TORSO_PATH}" fill="url(#${uid}-body)" stroke="rgba(160, 64, 100, .22)" stroke-width="1.3"/>
+              <g clip-path="url(#${uid}-clip)">
+                <path d="${TORSO_PATH}" fill="url(#${uid}-shade)" opacity=".2"/>
+                <ellipse cx="200" cy="380" rx="30" ry="18" fill="url(#${uid}-belly)" opacity=".22"/>
+                <ellipse cx="127" cy="330" rx="7" ry="13" fill="#FFF4F8" opacity=".07" filter="url(#${uid}-blur-sm)"/>
+                <ellipse cx="273" cy="330" rx="7" ry="13" fill="#FFF4F8" opacity=".07" filter="url(#${uid}-blur-sm)"/>
+                <!-- 胳膊与身体之间的细淡分界线 -->
+                <path d="M258 304L258 350" fill="none" stroke="rgba(160, 64, 100, .24)" stroke-width="1.8" stroke-linecap="round" opacity=".6"/>
+                <path d="M142 304L142 350" fill="none" stroke="rgba(160, 64, 100, .24)" stroke-width="1.8" stroke-linecap="round" opacity=".6"/>
               </g>
-              <path d="M195 283C198 280 202 280 205 283C205 286.5 202.6 289 200 290C197.4 289 195 286.5 195 283Z" fill="#D5648C"/>
-              <path d="M200 290C199 294.5 195 295.5 192 293.6M200 290C201 294.5 205 295.5 208 293.6" fill="none" stroke="#93415F" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
-              <ellipse cx="128" cy="372" rx="30" ry="21" fill="#FFF4F8" opacity=".34" filter="url(#${uid}-blur-sm)"/>
-              <ellipse cx="272" cy="372" rx="30" ry="21" fill="#FFF4F8" opacity=".34" filter="url(#${uid}-blur-sm)"/>
+              <g class="bunny-torso-fuzz" pointer-events="none" filter="url(#${uid}-fuzz-blur)"></g>
             </g>
 
-            <!-- 轮廓外一圈细软绒毛（小绒毛簇，柔和不是硬刺） -->
-            <g class="bunny-fuzz" pointer-events="none" filter="url(#${uid}-fuzz-blur)"></g>
+            <!-- 毛茸茸的圆脑袋：外圈绒毛和软胶本体的绒毛都先画，脸部涂层再盖在最上面 -->
+            <g class="bunny-head-group">
+              <path d="${BODY_PATH}" fill="#FFDDE9" filter="url(#${uid}-fuzz-soft)" opacity=".85"/>
+              <path d="${BODY_PATH}" fill="#FFD8E6" filter="url(#${uid}-fluff)" opacity=".96"/>
+              <path class="bunny-body" d="${BODY_PATH}" fill="url(#${uid}-face)" stroke="rgba(160, 64, 100, .16)" stroke-width="1.3"/>
+              <g class="bunny-head-fuzz" pointer-events="none" filter="url(#${uid}-fuzz-blur)"></g>
+            </g>
+            <g clip-path="url(#${uid}-clip)">
+              <path d="${BODY_PATH}" fill="url(#${uid}-shade)" opacity=".35"/>
+              <ellipse cx="138" cy="216" rx="54" ry="26" transform="rotate(-28 138 216)" fill="#FFFFFF" opacity=".06" filter="url(#${uid}-blur)"/>
+              <path d="M122 208C140 186 170 174 198 174C170 183 148 196 132 220Z" fill="#FFFFFF" opacity=".06" filter="url(#${uid}-blur-sm)"/>
+              <!-- 细密的绒毛纹理 -->
+              <g class="bunny-nap"></g>
+            </g>
 
-            <!-- 慢回弹凹坑层 -->
+            <!-- 慢回弹凹坑层：画在五官下面，按压时的白色涂层不会盖住眼睛、鼻子和腮红 -->
             <g class="bunny-dents" clip-path="url(#${uid}-clip)"></g>
+
+            <!-- 五官单独盖在最上层 -->
+            <g class="bunny-face-features" clip-path="url(#${uid}-clip)" pointer-events="none">
+              <ellipse cx="128" cy="288" rx="19" ry="15" fill="#EF8AAE" opacity=".3" filter="url(#${uid}-blur-sm)"/>
+              <ellipse cx="272" cy="288" rx="19" ry="15" fill="#EF8AAE" opacity=".3" filter="url(#${uid}-blur-sm)"/>
+              <!-- 大大的浅红豆色圆眼睛，没有高光 -->
+              <g class="bunny-eye-open" fill="#C98282">
+                <ellipse cx="152" cy="264" rx="10.2" ry="10"/>
+                <ellipse cx="248" cy="264" rx="10.2" ry="10"/>
+              </g>
+              <!-- 扁一点的粉嫩圆润倒三角鼻子：最上缘和眼睛圆心在同一水平线（y=264），下方尖尖改成圆角 -->
+              <path d="M188 267C191 263 209 263 212 267C215 270 213 274 210 276.8C207.5 279.8 203.8 282.5 200 282.5C196.2 282.5 192.5 279.8 190 276.8C187 274 185 270 188 267Z" fill="#FF8FB8"/>
+            </g>
           </svg>
         </div>
       </div>
@@ -181,8 +201,10 @@ const meta = {
     const wrap = root.querySelector('.bunny-wrap');
     const svg = root.querySelector('.bunny-svg');
     const bodyEl = svg.querySelector('.bunny-body');
+    const torsoEl = svg.querySelector('.bunny-torso');
     const dentsLayer = svg.querySelector('.bunny-dents');
-    const fuzzLayer = svg.querySelector('.bunny-fuzz');
+    const headFuzzLayer = svg.querySelector('.bunny-head-fuzz');
+    const torsoFuzzLayer = svg.querySelector('.bunny-torso-fuzz');
     const napLayer = svg.querySelector('.bunny-nap');
     const earsGroup = svg.querySelector('.bunny-ears');
     const earsShape = earsGroup.querySelector('.bunny-ear-shape');
@@ -273,7 +295,7 @@ const meta = {
         try {
           return bodyEl.isPointInFill(new DOMPoint(x, y));
         } catch {
-          return x > 86 && x < 314 && y > 180 && y < 400;
+          return x > 80 && x < 320 && y > 172 && y < 349;
         }
       };
       const frag = document.createDocumentFragment();
@@ -282,7 +304,7 @@ const meta = {
       while (made < count && guard < count * 8) {
         guard += 1;
         const x = 82 + rng() * 236;
-        const y = 172 + rng() * 242;
+        const y = 174 + rng() * 173;
         if (!inside(x, y)) continue;
         const len = 5 + rng() * 8;
         const ang = Math.PI / 2 + (rng() - 0.5) * 0.8 + (x - 200) * 0.0018;
@@ -296,8 +318,9 @@ const meta = {
     }
 
     const rng = seeded(20260112);
-    growEdgeFur(bodyEl, fuzzLayer, 320, { x: 200, y: 296 }, 2.6, 7.2, rng);
-    growEdgeFur(earsShape, earsFuzz, 210, { x: 200, y: 150 }, 2.2, 6.2, rng);
+    growEdgeFur(bodyEl, headFuzzLayer, 300, { x: 200, y: 260 }, 2.6, 7.2, rng);
+    growEdgeFur(torsoEl, torsoFuzzLayer, 150, { x: 200, y: 398 }, 2.4, 6.5, rng);
+    growEdgeFur(earsShape, earsFuzz, 240, { x: 200, y: 160 }, 2.2, 6.2, rng);
     growNap(170, rng);
 
     // ------------------------------------------------------------------ //
@@ -335,15 +358,16 @@ const meta = {
     };
 
     function isInsideEar(x, y) {
+      if (hitPath(bodyEl, x, y) || hitPath(torsoEl, x, y)) return null;
       if (hitPath(earsShape, x, y)) return x < 200 ? 'left' : 'right';
       return null;
     }
 
     function isInsideBunny(x, y) {
       try {
-        return bodyEl.isPointInFill(new DOMPoint(x, y));
+        return bodyEl.isPointInFill(new DOMPoint(x, y)) || torsoEl.isPointInFill(new DOMPoint(x, y));
       } catch {
-        return x > 70 && x < 330 && y > 142 && y < 406;
+        return x > 86 && x < 314 && y > 166 && y < 432;
       }
     }
 

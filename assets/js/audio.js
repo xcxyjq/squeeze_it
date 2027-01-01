@@ -56,7 +56,7 @@ export class SoundEngine {
     this.noiseBuffer = buffer;
   }
 
-  _noise({ duration = 0.12, gain = 0.2, type = 'bandpass', freq = 1200, q = 0.8, when = 0 }) {
+  _noise({ duration = 0.12, gain = 0.2, type = 'bandpass', freq = 1200, q = 0.8, when = 0, fadeAt = 0 }) {
     const c = this.ctx;
     if (!this.noiseBuffer) this._buildNoise();
     const t = c.currentTime + when;
@@ -68,13 +68,23 @@ export class SoundEngine {
     filter.Q.setValueAtTime(q, t);
     const g = c.createGain();
     const scaledGain = gain * (this._quiet ? 1 : 2);
+    const peak = Math.max(0.0002, scaledGain);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, scaledGain), t + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.008);
+    if (fadeAt > 0) {
+      // 先保持一段音量，再线性渐淡到无声，避免长音效在中途就衰减得听不见或被截断
+      const holdEnd = t + Math.max(0.02, duration * Math.min(0.85, fadeAt));
+      g.gain.setValueAtTime(peak, holdEnd);
+      g.gain.linearRampToValueAtTime(0.0001, t + duration);
+    } else {
+      g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    }
     src.connect(filter);
     filter.connect(g);
     g.connect(this.master);
     const offset = Math.random() * 0.25;
+    // 噪声缓冲只有 1.2 秒，长音效必须循环播放才不会中途突然断掉
+    if (offset + duration + 0.06 > this.noiseBuffer.duration) src.loop = true;
     src.start(t, offset, duration + 0.04);
     src.stop(t + duration + 0.06);
   }
@@ -321,6 +331,50 @@ export class SoundEngine {
     this._tone({ freq: 150 * pitch, freqEnd: 68 * pitch, duration: 0.17, gain: 0.14, type: 'sine' });
   }
 
+  /** 荧光捏捏：脆皮捏碎后袋内液体荡开的水声 */
+  waterSplash(pitch = 1) {
+    if (!this._ready()) return;
+    this._buzz(6);
+    const c = this.ctx;
+    const t = c.currentTime;
+    if (!this.noiseBuffer) this._buildNoise();
+    // 主水花：带通噪声从亮到闷快速扫下，像一小股液体被挤开
+    const src = c.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    src.loop = true;
+    src.playbackRate.setValueAtTime(0.85 + Math.random() * 0.25, t);
+    const band = c.createBiquadFilter();
+    band.type = 'bandpass';
+    band.Q.setValueAtTime(1.15, t);
+    band.frequency.setValueAtTime(1250 * pitch, t);
+    band.frequency.exponentialRampToValueAtTime(460 * pitch, t + 0.24);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.16, t + 0.018);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+    src.connect(band);
+    band.connect(g);
+    g.connect(this.master);
+    src.start(t, Math.random() * 0.3, 0.36);
+    src.stop(t + 0.38);
+    this._noise({ duration: 0.2, gain: 0.085, type: 'lowpass', freq: 540 * pitch, q: 1.25, when: 0.02 });
+    // 溅开的小水珠
+    const drops = 4 + Math.floor(Math.random() * 3);
+    let when = 0.035;
+    for (let i = 0; i < drops; i += 1) {
+      const f = (540 + Math.random() * 320) * pitch;
+      this._tone({
+        freq: f,
+        freqEnd: f * (0.5 + Math.random() * 0.22),
+        duration: 0.055 + Math.random() * 0.03,
+        gain: 0.055 - i * 0.004,
+        type: 'sine',
+        when,
+      });
+      when += 0.024 + Math.random() * 0.03;
+    }
+  }
+
   /** 气泡破裂 */
   pop() {
     if (!this._ready()) return;
@@ -373,16 +427,17 @@ export class SoundEngine {
   /** 粉末倒进水里：细密嘶嘶声，可循环调用 */
   sizzle(pitch = 1, duration = 0.5) {
     if (!this._ready()) return;
-    this._noise({ duration, gain: 0.1, type: 'highpass', freq: 3600 * pitch, q: 0.5 });
-    this._noise({ duration: duration * 0.8, gain: 0.07, type: 'bandpass', freq: 1900 * pitch, q: 0.9, when: 0.04 });
-    const pops = 2 + Math.floor(Math.random() * 3);
+    this._noise({ duration, gain: 0.1, type: 'highpass', freq: 3600 * pitch, q: 0.5, fadeAt: 0.02 });
+    this._noise({ duration: duration * 0.88, gain: 0.07, type: 'bandpass', freq: 1900 * pitch, q: 0.9, when: 0.04, fadeAt: 0.015 });
+    const pops = Math.max(2 + Math.floor(Math.random() * 3), Math.round(duration * 6 + Math.random() * 2));
     for (let i = 0; i < pops; i += 1) {
+      const when = Math.random() * duration * 0.94;
       this._tone({
         freq: (520 + Math.random() * 900) * pitch,
         freqEnd: (900 + Math.random() * 1100) * pitch,
         duration: 0.04,
-        gain: 0.035,
-        when: Math.random() * duration * 0.8,
+        gain: 0.04 * (1 - when / duration),
+        when,
       });
     }
   }
@@ -390,12 +445,13 @@ export class SoundEngine {
   /** 气泡全部跑光：细密的嘶——可指定持续时间模拟持续反应 */
   fizz(pitch = 1, duration = 0.46) {
     if (!this._ready()) return;
-    this._noise({ duration, gain: 0.13, type: 'highpass', freq: 4200 * pitch, q: 0.5 });
-    this._noise({ duration: duration * 0.85, gain: 0.055, type: 'bandpass', freq: 2300 * pitch, q: 0.7, when: duration * 0.06 });
-    const pops = Math.max(4, Math.round(duration * 14));
+    const fadeDuration = duration * 0.72;
+    this._noise({ duration: fadeDuration, gain: 0.13, type: 'highpass', freq: 4200 * pitch, q: 0.5, fadeAt: 0.025 });
+    this._noise({ duration: fadeDuration * 0.9, gain: 0.055, type: 'bandpass', freq: 2300 * pitch, q: 0.7, when: duration * 0.03, fadeAt: 0.02 });
+    const pops = Math.max(4, Math.round(fadeDuration * 14));
     for (let i = 0; i < pops; i += 1) {
-      const when = Math.random() * duration * 0.85;
-      const decay = 1 - when / duration;
+      const when = Math.random() * fadeDuration * 0.94;
+      const decay = Math.pow(1 - when / fadeDuration, 1.7);
       this._tone({
         freq: (700 + Math.random() * 600) * pitch,
         freqEnd: (1250 + Math.random() * 900) * pitch,
@@ -475,9 +531,13 @@ export class SoundEngine {
           const crispFreq = 1 + 0.14 * crispLevel;
           const crispGain = 1 + 0.3 * crispLevel;
           const crispLoud = 1 + 0.18 * crispLevel;
-          this._noise({ duration: 0.05, gain: (0.12 - finger * 0.008) * (1 + 0.05 * crispLevel) * crispLoud, type: 'lowpass', freq: (620 + finger * 55) * pitch * toneShift * crispFreq, q: 0.9 + 0.25 * crispLevel, when });
-          this._noise({ duration: 0.03, gain: (0.035 + finger * 0.0015) * crispGain * crispLoud, type: 'bandpass', freq: (1250 + finger * 90) * pitch * toneShift * (1 + 0.2 * crispLevel), q: 1.1 + 0.4 * crispLevel, when });
-          this._tone({ freq: (126 + finger * 11) * pitch * toneShift, freqEnd: (74 + finger * 6) * pitch * toneShift, duration: 0.062, gain: (0.2 - finger * 0.012) * (1 - 0.05 * crispLevel) * crispLoud, type: finger % 2 ? 'sine' : 'triangle', when });
+          const muffleLevel = Math.max(0, Math.min(0.8, Number(muffle) || 0));
+          // 更闷靠压低高频并补一点增益，音量本身不往下掉
+          const muffleFreq = 1 - 0.32 * muffleLevel;
+          const muffleGain = 1 + 0.22 * muffleLevel;
+          this._noise({ duration: 0.05, gain: (0.12 - finger * 0.008) * (1 + 0.05 * crispLevel) * crispLoud * muffleGain, type: 'lowpass', freq: (620 + finger * 55) * pitch * toneShift * crispFreq * muffleFreq, q: 0.9 + 0.25 * crispLevel + 0.25 * muffleLevel, when });
+          this._noise({ duration: 0.03, gain: (0.035 + finger * 0.0015) * crispGain * crispLoud * muffleGain, type: 'bandpass', freq: (1250 + finger * 90) * pitch * toneShift * (1 + 0.2 * crispLevel) * (1 - 0.42 * muffleLevel), q: 1.1 + 0.4 * crispLevel, when });
+          this._tone({ freq: (126 + finger * 11) * pitch * toneShift * (1 - 0.08 * muffleLevel), freqEnd: (74 + finger * 6) * pitch * toneShift * (1 - 0.08 * muffleLevel), duration: 0.062, gain: (0.2 - finger * 0.012) * (1 - 0.05 * crispLevel) * crispLoud * muffleGain, type: finger % 2 ? 'sine' : 'triangle', when });
         } else {
           // 没有袋子：干脆清亮的敲壳声；脆度越高越亮、越响一点
           const crispLevel = crisp === true ? 1 : Math.max(0, Number(crisp) || 0);

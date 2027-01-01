@@ -8,10 +8,26 @@ const CENTER = TEX / 2;
 const RADIUS = TEX / 2;
 
 // ---------- 程序化大理石纹理（球体外观） ----------
-const MARBLE_BANDS = [
-  [0.0, '#E9FCFB'], [0.12, '#BCF1EC'], [0.24, '#79D8D4'], [0.36, '#4FBCBF'], [0.48, '#8CE1DC'],
-  [0.6, '#3FAFB6'], [0.72, '#7AD7D2'], [0.84, '#D4F6F2'], [0.93, '#A9E8E3'], [1.0, '#E4FAF8'],
+const MAX_COLORS = 3;
+const COLOR_PRESETS = [
+  { name: '薄荷青', value: '#4FBCBF' },
+  { name: '樱花粉', value: '#FF8FB2' },
+  { name: '奶油黄', value: '#FFD166' },
+  { name: '抹茶绿', value: '#9EE3B7' },
+  { name: '葡萄紫', value: '#B9A1F2' },
+  { name: '天空蓝', value: '#7CC8F5' },
 ];
+const DEFAULT_COLORS = ['#4FBCBF'];
+
+function normalizeColor(value) {
+  if (typeof value !== 'string') return null;
+  const clean = value.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(clean)) return clean.toUpperCase();
+  if (/^#[0-9a-fA-F]{3}$/.test(clean)) {
+    return `#${clean.slice(1).split('').map((c) => c + c).join('')}`.toUpperCase();
+  }
+  return null;
+}
 
 function parseHex(hex) {
   const clean = String(hex || '').replace('#', '').padEnd(6, '0').slice(0, 6);
@@ -19,8 +35,73 @@ function parseHex(hex) {
   return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
 }
 
-function buildLut() {
-  const stops = MARBLE_BANDS.map(([pos, hex]) => [pos, parseHex(hex)]);
+function mixRgb(a, b, t) {
+  return [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+    a[2] + (b[2] - a[2]) * t,
+  ];
+}
+
+function rgbString(rgb, alpha = 1) {
+  return `rgba(${Math.round(rgb[0])}, ${Math.round(rgb[1])}, ${Math.round(rgb[2])}, ${alpha})`;
+}
+
+function rgbToHex(rgb) {
+  return `#${rgb.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+}
+
+function buildShades(colors) {
+  const rgbs = (colors.length ? colors : DEFAULT_COLORS).map(parseHex);
+  const avg = [0, 1, 2].map((ch) => rgbs.reduce((sum, c) => sum + c[ch], 0) / rgbs.length);
+  const dark = [24, 18, 18];
+  return {
+    deep: mixRgb(avg, dark, 0.58),
+    dark: mixRgb(avg, dark, 0.42),
+    mid: mixRgb(avg, dark, 0.22),
+    light: mixRgb(avg, [255, 255, 255], 0.5),
+  };
+}
+
+function buildMarbleStops(colors) {
+  const rgbs = colors.map(parseHex);
+  const white = [255, 255, 255];
+  const black = [26, 38, 44];
+  const light = (c, t) => mixRgb(c, white, t);
+  const dark = (c, t) => mixRgb(c, black, t);
+  if (rgbs.length === 1) {
+    const c = rgbs[0];
+    return [
+      [0, light(c, 0.9)],
+      [0.16, light(c, 0.55)],
+      [0.3, c],
+      [0.42, dark(c, 0.12)],
+      [0.54, light(c, 0.35)],
+      [0.66, dark(c, 0.06)],
+      [0.8, light(c, 0.6)],
+      [0.92, light(c, 0.84)],
+      [1, light(c, 0.74)],
+    ];
+  }
+  // 2~3 种颜色：让几种颜色在纹理里交替出现，再叠加明暗变化，形成彩色大理石纹
+  const cycles = 4;
+  const total = cycles * rgbs.length;
+  const stops = [];
+  for (let i = 0; i <= total; i += 1) {
+    const c = rgbs[i % rgbs.length];
+    const cyc = Math.floor(i / rgbs.length) % cycles;
+    let col;
+    if (cyc === 0) col = light(c, 0.72);
+    else if (cyc === 1) col = c;
+    else if (cyc === 2) col = light(c, 0.28);
+    else col = dark(c, 0.08);
+    stops.push([i / total, col]);
+  }
+  return stops;
+}
+
+function buildLut(colors) {
+  const stops = buildMarbleStops(colors);
   const lut = new Uint8ClampedArray(256 * 3);
   let seg = 0;
   for (let i = 0; i < 256; i += 1) {
@@ -35,7 +116,6 @@ function buildLut() {
   }
   return lut;
 }
-const LUT = buildLut();
 
 function hash2(ix, iy) {
   let h = Math.imul(ix | 0, 374761393) + Math.imul(iy | 0, 668265263);
@@ -62,10 +142,14 @@ function fbm2(x, y) {
   return valueNoise(x, y) * 0.62 + valueNoise(x * 2.07 + 7.3, y * 2.07 + 3.1) * 0.38;
 }
 
-let baseMarbleCache = null;
+const marbleCache = new Map();
 
-function getBaseMarble() {
-  if (baseMarbleCache) return baseMarbleCache;
+function getBaseMarble(colors = DEFAULT_COLORS) {
+  const palette = colors.map(normalizeColor).filter(Boolean);
+  const safeColors = palette.length ? palette.slice(0, MAX_COLORS) : DEFAULT_COLORS;
+  const key = safeColors.join('|');
+  if (marbleCache.has(key)) return marbleCache.get(key);
+  const lut = buildLut(safeColors);
   const img = new ImageData(TEX, TEX);
   const data = img.data;
   let i = 0;
@@ -80,14 +164,15 @@ function getBaseMarble() {
       const n = clamp((n0 - 0.5) * 2.25 + 0.5 + ripple, 0, 0.9999);
       const ci = ((n * 255) | 0) * 3;
       const grain = (hash2(x * 3 + 17, y * 3 + 29) - 0.5) * 9;
-      data[i] = LUT[ci] + grain;
-      data[i + 1] = LUT[ci + 1] + grain;
-      data[i + 2] = LUT[ci + 2] + grain;
+      data[i] = lut[ci] + grain;
+      data[i + 1] = lut[ci + 1] + grain;
+      data[i + 2] = lut[ci + 2] + grain;
       data[i + 3] = 255;
       i += 4;
     }
   }
-  baseMarbleCache = img;
+  if (marbleCache.size >= 12) marbleCache.delete(marbleCache.keys().next().value);
+  marbleCache.set(key, img);
   return img;
 }
 
@@ -97,8 +182,8 @@ const meta = {
   shortName: '手作球',
   category: 'handmade',
   descriptor: '能捏凹也能拉凸',
-  cardMeta: '手作 · 内捏凹 / 外拉凸 · 拖拽混色',
-  tip: '球始终稳稳待在中间：向内捏拽会凹进去，向外拉扯会鼓出来，都不会回弹；按住拖动还能把颜色揉混，像揉面团一样。',
+  cardMeta: '手作 · 可自选最多 3 色 · 拖拽混色',
+  tip: '球始终稳稳待在中间：向内捏拽会凹进去，向外拉扯会鼓出来，都不会回弹；可以自选颜色，一个球最多同时混三种颜色，按住拖动还能把颜色揉混，像揉面团一样。',
   theme: {
     bg: '#D3F1F2',
     bg2: '#F4FDFD',
@@ -123,10 +208,19 @@ const meta = {
     `;
 
     const extra = ctx.setExtra(`
-      <div class="extra-card dough-extra">
-        <span class="extra-dot"></span>
-        <span class="dough-extra-label">按下去会凹进去</span>
-        <b class="dough-extra-num">混色 0%</b>
+      <div class="dough-panel" role="group" aria-label="手作球颜色，最多选择三种颜色混合">
+        <div class="dough-panel-row">
+          <span class="dough-panel-title">自选颜色 · 最多 3 种</span>
+          <span class="dough-color-count">1 / 3</span>
+        </div>
+        <div class="pigments dough-presets">
+          ${COLOR_PRESETS.map((c) => `<button type="button" class="pigment" data-color="${c.value}" style="--p:${c.value}" title="${c.name}" aria-label="${c.name}" aria-pressed="false"></button>`).join('')}
+          <span class="dough-custom-slot"></span>
+          <label class="pigment pigment-custom" title="自定义颜色">
+            <input type="color" value="${DEFAULT_COLORS[0]}" aria-label="自定义颜色">
+            <span>+</span>
+          </label>
+        </div>
       </div>
     `);
 
@@ -134,10 +228,29 @@ const meta = {
     const wrapEl = root.querySelector('.dough-wrap');
     const ballEl = root.querySelector('.dough-ball');
     const canvas = root.querySelector('.dough-canvas');
-    const extraLabel = extra.querySelector('.dough-extra-label');
-    const extraNum = extra.querySelector('.dough-extra-num');
+    const colorCount = extra.querySelector('.dough-color-count');
+    const presetWrap = extra.querySelector('.dough-presets');
+    const presetButtons = [...presetWrap.querySelectorAll('.pigment[data-color]')];
+    const customSlot = extra.querySelector('.dough-custom-slot');
+    const customWrap = extra.querySelector('.pigment-custom');
+    const customInput = customWrap.querySelector('input[type="color"]');
+
+    const savedColorsRaw = Array.isArray(ctx.prefs.doughColors) ? ctx.prefs.doughColors : DEFAULT_COLORS;
+    const savedColors = [];
+    savedColorsRaw.forEach((value) => {
+      const color = normalizeColor(value);
+      if (color && !savedColors.includes(color) && savedColors.length < MAX_COLORS) savedColors.push(color);
+    });
+    let colors = savedColors.length ? savedColors : [...DEFAULT_COLORS];
+    let shades = buildShades(colors);
+
+    function applySceneShade() {
+      wrapEl.style.setProperty('--dough-inset', rgbString(shades.deep, 0.3));
+    }
+    applySceneShade();
+
     const c2d = canvas.getContext('2d');
-    c2d.putImageData(getBaseMarble(), 0, 0);
+    c2d.putImageData(getBaseMarble(colors), 0, 0);
 
     // 拖拽混色用的临时画布
     const tmpCanvas = document.createElement('canvas');
@@ -263,9 +376,56 @@ const meta = {
       return { x: CENTER + (dx / d) * max, y: CENTER + (dy / d) * max };
     }
 
+    const presetValues = COLOR_PRESETS.map((c) => c.value);
+
     function updateExtra() {
-      extraNum.textContent = `混色 ${Math.round(mix)}%`;
       extra.classList.toggle('is-hot', active != null);
+    }
+
+    function syncPaletteUI() {
+      colorCount.textContent = `${colors.length} / ${MAX_COLORS}`;
+      const full = colors.length >= MAX_COLORS;
+      presetButtons.forEach((btn) => {
+        const activeColor = colors.includes(btn.dataset.color);
+        btn.classList.toggle('is-active', activeColor);
+        btn.setAttribute('aria-pressed', activeColor ? 'true' : 'false');
+        const disabled = full && !activeColor;
+        btn.classList.toggle('is-disabled', disabled);
+        btn.disabled = disabled;
+      });
+      customWrap.classList.toggle('is-disabled', full);
+      customInput.disabled = full;
+      const customColors = colors.filter((c) => !presetValues.includes(c));
+      customSlot.innerHTML = customColors
+        .map((c) => `<button type="button" class="pigment is-active" data-color="${c}" style="--p:${c}" title="${c} · 点击移除" aria-label="移除颜色 ${c}"></button>`)
+        .join('');
+      customSlot.querySelectorAll('.pigment').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (colors.length <= 1) return;
+          applyColors(colors.filter((c) => c !== btn.dataset.color));
+        });
+      });
+      if (customColors.length) customInput.value = customColors[customColors.length - 1];
+    }
+
+    function applyColors(next, { sound = true } = {}) {
+      colors = next.slice(0, MAX_COLORS);
+      ctx.prefs.doughColors = colors.slice();
+      ctx.savePrefs();
+      shades = buildShades(colors);
+      applySceneShade();
+      active = null;
+      dragClient = null;
+      scene.classList.remove('is-pressing');
+      outlineDeforms.length = 0;
+      if (deformRaf != null) cancelAnimationFrame(deformRaf);
+      deformRaf = null;
+      applyDeform();
+      mix = 0;
+      c2d.putImageData(getBaseMarble(colors), 0, 0);
+      updateExtra();
+      syncPaletteUI();
+      if (sound) ctx.sound.click();
     }
 
     // 永久凹坑：直接画进 canvas，不会回弹
@@ -274,16 +434,16 @@ const meta = {
       c2d.translate(x, y);
       c2d.rotate(angle);
       const g = c2d.createRadialGradient(-radius * 0.12, -radius * 0.14, radius * 0.04, 0, 0, radius * 1.12);
-      g.addColorStop(0, `rgba(26, 98, 104, ${(0.28 * strength).toFixed(3)})`);
-      g.addColorStop(0.52, `rgba(44, 120, 124, ${(0.14 * strength).toFixed(3)})`);
-      g.addColorStop(1, 'rgba(44, 120, 124, 0)');
+      g.addColorStop(0, rgbString(shades.dark, 0.28 * strength));
+      g.addColorStop(0.52, rgbString(shades.mid, 0.14 * strength));
+      g.addColorStop(1, rgbString(shades.mid, 0));
       c2d.fillStyle = g;
       c2d.beginPath();
       c2d.ellipse(0, 0, radius * 1.16, radius * 0.92, 0, 0, Math.PI * 2);
       c2d.fill();
 
-      // 坑底内阴影（冷调柔和过渡）
-      c2d.strokeStyle = `rgba(18, 82, 88, ${(0.24 * strength).toFixed(3)})`;
+      // 坑底内阴影（跟随所选颜色柔和过渡）
+      c2d.strokeStyle = rgbString(shades.deep, 0.24 * strength);
       c2d.lineWidth = Math.max(1.4, radius * 0.08);
       c2d.lineCap = 'round';
       c2d.beginPath();
@@ -307,9 +467,9 @@ const meta = {
 
       // 背光侧柔和阴影
       const shadow = c2d.createRadialGradient(radius * 0.2, radius * 0.24, radius * 0.05, radius * 0.12, radius * 0.16, radius * 1.12);
-      shadow.addColorStop(0, `rgba(20, 86, 92, ${(0.24 * strength).toFixed(3)})`);
-      shadow.addColorStop(0.55, `rgba(30, 104, 110, ${(0.1 * strength).toFixed(3)})`);
-      shadow.addColorStop(1, 'rgba(30, 104, 110, 0)');
+      shadow.addColorStop(0, rgbString(shades.dark, 0.24 * strength));
+      shadow.addColorStop(0.55, rgbString(shades.mid, 0.1 * strength));
+      shadow.addColorStop(1, rgbString(shades.mid, 0));
       c2d.fillStyle = shadow;
       c2d.beginPath();
       c2d.ellipse(0, 0, radius * 1.12, radius * 0.94, 0, 0, Math.PI * 2);
@@ -318,8 +478,8 @@ const meta = {
       // 迎光侧高光
       const shine = c2d.createRadialGradient(-radius * 0.22, -radius * 0.26, radius * 0.04, -radius * 0.16, -radius * 0.18, radius * 0.86);
       shine.addColorStop(0, `rgba(255, 255, 255, ${(0.62 * strength).toFixed(3)})`);
-      shine.addColorStop(0.45, `rgba(240, 255, 254, ${(0.28 * strength).toFixed(3)})`);
-      shine.addColorStop(1, 'rgba(240, 255, 254, 0)');
+      shine.addColorStop(0.45, `rgba(255, 255, 255, ${(0.28 * strength).toFixed(3)})`);
+      shine.addColorStop(1, 'rgba(255, 255, 255, 0)');
       c2d.fillStyle = shine;
       c2d.beginPath();
       c2d.ellipse(0, 0, radius * 0.92, radius * 0.76, 0, 0, Math.PI * 2);
@@ -411,10 +571,10 @@ const meta = {
       addOutlineDent(a + 0.95, depth * 0.62, 0.54);
       addOutlineDent(a - 0.95, depth * 0.62, 0.54);
       ctx.sound.stick(rand(0.92, 1.12));
+      const burstColors = ['#FFFFFF', rgbToHex(shades.light), ...colors.map((c) => rgbToHex(mixRgb(parseHex(c), [255, 255, 255], 0.4)))];
       ctx.spawnBurst(event.clientX, event.clientY, {
-        count: 5, colors: ['#FFFFFF', '#FFF2E6', '#FFD7E3', '#D2F0D8'], spread: 46, size: [3, 6],
+        count: 5, colors: burstColors, spread: 46, size: [3, 6],
       });
-      extraLabel.textContent = '凹坑留下了，不会回弹';
       updateExtra();
     }
 
@@ -448,7 +608,6 @@ const meta = {
           stampBulge(local.x, local.y, rand(22, 30), 0.85, radialAngle);
           addOutlineDent(radialAngle, push, 0.56);
           addOutlineDent(radialAngle + Math.PI, -push * 0.3, 0.68);
-          extraLabel.textContent = '向外拉开，鼓出来啦';
         } else {
           // 向内捏拽：凹进去
           const pull = 0.02 + Math.min(0.032, dist * 0.0015);
@@ -457,7 +616,6 @@ const meta = {
           // 凹下去的地方把面团往两侧挤一点，保持体积感
           addOutlineDent(radialAngle + 0.88, pull * 0.46, 0.58);
           addOutlineDent(radialAngle - 0.88, pull * 0.46, 0.58);
-          extraLabel.textContent = '向内捏，凹进去啦';
         }
         active.lastDentX = local.x;
         active.lastDentY = local.y;
@@ -472,9 +630,28 @@ const meta = {
       dragClient = null;
       scene.classList.remove('is-pressing');
       // 凹坑、混色和轮廓凹陷都留在球上，球始终在中间，不会回弹
-      extraLabel.textContent = mix > 0 ? '像揉面团一样搓出了凹陷和混色' : '捏成什么样就是什么样';
       updateExtra();
     }
+
+    presetButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const c = btn.dataset.color;
+        if (colors.includes(c)) {
+          if (colors.length <= 1) return;
+          applyColors(colors.filter((x) => x !== c));
+        } else {
+          if (colors.length >= MAX_COLORS) return;
+          applyColors([...colors, c]);
+        }
+      });
+    });
+    customInput.addEventListener('input', () => {
+      const hex = normalizeColor(customInput.value);
+      if (!hex || colors.includes(hex) || colors.length >= MAX_COLORS) return;
+      applyColors([...colors, hex], { sound: false });
+    });
+    customInput.addEventListener('change', () => ctx.sound.click());
+    syncPaletteUI();
 
     ballEl.addEventListener('pointerdown', onPointerDown);
     ballEl.addEventListener('pointermove', onPointerMove);
@@ -495,9 +672,7 @@ const meta = {
         pressCount = 0;
         mix = 0;
         scene.classList.remove('is-pressing');
-        c2d.putImageData(getBaseMarble(), 0, 0);
-        extraLabel.textContent = '按下去会凹进去';
-        extraNum.textContent = '混色 0%';
+        c2d.putImageData(getBaseMarble(colors), 0, 0);
         extra.classList.remove('is-hot');
         scene.classList.remove('is-healed');
         void scene.offsetWidth;

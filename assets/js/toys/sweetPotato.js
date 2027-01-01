@@ -46,8 +46,8 @@ const meta = {
   descriptor: '整颗红薯 / 紫薯爆浆',
   cardMeta: '脆皮 · 整颗烤薯爆浆',
   bag: true, // 敲一敲声：改用真空捏捏的隔袋闷响
-  knockCrisp: 1.7,
-  knockPitch: 1.1,
+  knockCrisp: 2.8,
+  knockPitch: 0.95,
   tip: '一整颗竖着长长的烤红薯/紫薯放在烘焙纸上，可切换红薯或紫薯；捏到哪里就破到哪里，边边角角都能捏出破口，同一处再捏会顺着裂痕碎开并爆出粘稠的流心蜜浆，紫薯是紫色外皮配紫色薯肉。',
   theme: {
     bg: '#FFE8D0',
@@ -345,7 +345,7 @@ const meta = {
       const dx = p.x - POTATO.x;
       const dy = p.y - POTATO.y;
       const e = Math.hypot(dx / POTATO.rx, dy / POTATO.ry);
-      if (e < 0.7) return;
+      if (e < 0.8) return;
       if (!zone.edgeAnchor) zone.edgeAnchor = { x: POTATO.x + dx / e, y: POTATO.y + dy / e };
       const bx = zone.edgeAnchor.x;
       const by = zone.edgeAnchor.y;
@@ -363,7 +363,9 @@ const meta = {
         return;
       }
       // 第二下起：边界被捏烂捏断，同一个位置只保留一块向外摊开的薯肉破口
-      const r = [0, 9, 15, 23, 33][level];
+      // 约一半的边缘破口会缩到原来的一半大小，让边缘露馅更细碎
+      if (zone.edgeScale == null) zone.edgeScale = Math.random() < 0.5 ? 0.5 : 1;
+      const r = [0, 7, 12, 18, 26][level] * zone.edgeScale;
       let blob = zone.edgeEl;
       const fresh = !blob;
       if (!blob) {
@@ -403,7 +405,7 @@ const meta = {
       // 不再把落点往中间收：捏在薯皮哪里就在哪里破，只在极靠边的位置稍微收一点，避免落到皮外
       const qx = clamp(p.x, POTATO.x - POTATO.rx * 0.97, POTATO.x + POTATO.rx * 0.97);
       const qy = clamp(p.y, POTATO.y - POTATO.ry * 0.97, POTATO.y + POTATO.ry * 0.97);
-      const res = registerDamage(zones, qx, qy, { merge: drag ? 12 : 19, maxZones: 30 });
+      const res = registerDamage(zones, qx, qy, { merge: drag ? 12 : 19, maxZones: 200 });
       const { zone, level, isNew, repeat } = res;
       if (repeat) {
         if (zone.patch) pulseClass(zone.patch, 'is-bumping');
@@ -640,6 +642,7 @@ const meta = {
         ctx.prefs.sweetPotatoColor = next;
         ctx.savePrefs();
         reset();
+        ctx.refreshKnock?.();
         ctx.sound.click();
         ctx.toast(`已换成${VARIETIES[next].name}，继续捏吧`);
       });

@@ -58,7 +58,10 @@ const DEFS = `
       <stop offset="0" stop-color="#FFF9EA"/><stop offset="1" stop-color="#FBE4B9"/>
     </linearGradient>
     <linearGradient id="pg-bunny" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFE4ED"/><stop offset="1" stop-color="#FFB3CB"/>
+      <stop offset="0" stop-color="#FFDDE9"/><stop offset="1" stop-color="#FFD3E3"/>
+    </linearGradient>
+    <linearGradient id="pg-bunny-face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFDDE9"/><stop offset="1" stop-color="#FFD3E3"/>
     </linearGradient>
     <linearGradient id="pg-paw" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#F8DFFC"/><stop offset="1" stop-color="#DEA6EC"/>
@@ -224,7 +227,7 @@ const wrappers = {
   bread: () => `
     <ellipse cx="60" cy="108" rx="36" ry="6" fill="#5a3816" opacity=".12"/>
     <path d="M35 106C31 106 29 102 29 98L29 67C21 60 18 49 23 40C30 27 44 22 60 22C76 22 90 27 97 40C102 49 99 60 91 67L91 98C91 102 89 106 85 106Z" fill="url(#pg-crust)"/>
-    <path d="M36 102C33 102 32 99 32 96L32 66C25 60 22 50 27 42C33 31 45 26 60 26C75 26 87 31 93 42C98 50 95 60 88 66L88 96C88 99 87 102 84 102Z" fill="url(#pg-crumb)"/>
+    <path d="M37 104C34.5 104 34 101 34 98L34 65.5C27 59 24.5 50 29 43C34.5 32.5 46 27 60 27C74 27 85.5 32.5 91 43C95.5 50 93 59 86 65.5L86 98C86 101 85.5 104 83 104Z" fill="url(#pg-crumb)"/>
     <g fill="#E8C99A" opacity=".8">
       <circle cx="40" cy="54" r="2"/><circle cx="77" cy="47" r="1.8"/><circle cx="83" cy="88" r="2.2"/><circle cx="39" cy="88" r="1.6"/><circle cx="73" cy="94" r="1.5"/>
     </g>
@@ -234,23 +237,21 @@ const wrappers = {
     <ellipse cx="39" cy="88" rx="5" ry="3.2" fill="#FF9E8C" opacity=".55"/><ellipse cx="81" cy="88" rx="5" ry="3.2" fill="#FF9E8C" opacity=".55"/>`,
 
   bunny: () => `
-    <ellipse cx="60" cy="108" rx="34" ry="6" fill="#62253b" opacity=".11"/>
+    <ellipse cx="60" cy="108" rx="32" ry="5.5" fill="#62253b" opacity=".11"/>
     <g>
-      <ellipse cx="50" cy="31" rx="10" ry="28" fill="url(#pg-bunny)"/>
-      <ellipse cx="50" cy="33" rx="4.6" ry="19" fill="#FF93B4" opacity=".68"/>
-      <ellipse cx="70" cy="31" rx="10" ry="28" fill="url(#pg-bunny)"/>
-      <ellipse cx="70" cy="33" rx="4.6" ry="19" fill="#FF93B4" opacity=".68"/>
+      <path d="M33 52.5C31.3 49.8 28.9 48.6 27.1 45.9C25.3 43.2 23.3 39.5 22.2 36.4C21.1 33.2 20.8 29.9 20.6 27C20.4 24.1 20.5 21.1 20.8 18.8C21.1 16.6 21.8 15.1 22.7 13.5C23.6 11.9 24.6 10.7 26 9.4C27.4 8.1 29.7 6.6 31.4 5.6C33.1 4.6 34.5 3.8 36.2 3.3C37.9 2.8 39.6 2.4 41.6 2.3C43.6 2.2 46.1 2.2 48.1 2.5C50.1 2.8 51.5 2.9 53.5 3.8C55.5 4.6 57.8 7.6 60 7.6C62.2 7.6 64.5 4.6 66.5 3.8C68.5 2.9 69.9 2.8 71.9 2.5C73.9 2.2 76.4 2.2 78.4 2.3C80.4 2.4 82.1 2.8 83.8 3.3C85.5 3.8 86.9 4.6 88.6 5.6C90.3 6.6 92.5 8.1 94 9.4C95.5 10.7 96.4 11.9 97.3 13.5C98.2 15.1 98.8 16.6 99.2 18.8C99.6 21.1 99.6 24.1 99.4 27C99.2 29.9 98.9 33.2 97.8 36.4C96.7 39.5 94.7 43.2 92.9 45.9C91.1 48.6 88.7 49.8 87 52.5C85.3 55.2 84 58.3 82.7 62.2C81.4 66.1 80.8 72.2 78.9 76C77 79.8 74.5 83.1 71.3 85.1C68.1 87.1 63.8 88.2 60 88.2C56.2 88.2 51.9 87.1 48.7 85.1C45.6 83.1 43 79.8 41.1 76C39.2 72.2 38.6 66.1 37.3 62.2C35.9 58.3 34.7 55.2 33 52.5Z" fill="url(#pg-bunny)"/>
+      <path d="M45.4 54.5C44.1 53.8 42.4 52.5 41.1 50.5C39.9 48.5 38.4 45.4 37.9 42.8C37.4 40.1 37.6 37.6 37.9 34.6C38.2 31.6 38.6 27.8 39.5 24.9C40.4 22 41.9 19.1 43.3 17.3C44.7 15.5 46.7 14.3 48.1 14.2C49.5 14.1 50.8 15.2 51.9 16.8C53 18.4 54.1 21.3 54.6 23.9C55.1 26.4 55.3 29.2 55.1 32.1C54.9 35 54.2 38.3 53.5 41.3C52.8 44.3 51.6 47.7 50.8 49.9C50 52.1 49.6 53.7 48.7 54.5C47.8 55.3 46.7 55.2 45.4 54.5Z" transform="translate(-2.7 0) rotate(-15 46.5 36)" fill="#FF93B4" opacity=".68"/>
+      <path d="M71.3 54.5C70.4 53.7 70 52.1 69.2 49.9C68.4 47.7 67.2 44.3 66.5 41.3C65.8 38.3 65.1 35 64.9 32.1C64.7 29.2 64.9 26.4 65.4 23.9C65.9 21.3 67 18.4 68.1 16.8C69.2 15.2 70.5 14.1 71.9 14.2C73.3 14.3 75.3 15.5 76.7 17.3C78.1 19.1 79.6 22 80.5 24.9C81.4 27.8 81.8 31.6 82.1 34.6C82.4 37.6 82.6 40.1 82.1 42.8C81.6 45.4 80.2 48.5 78.9 50.5C77.7 52.5 75.9 53.8 74.6 54.5C73.3 55.2 72.2 55.3 71.3 54.5Z" transform="translate(2.7 0) rotate(15 73.5 36)" fill="#FF93B4" opacity=".68"/>
     </g>
     <g fill="none" stroke="#FFE6EF" stroke-width="1.7" stroke-linecap="round">
-      <path d="M22 68l-4-2M21 82l-4 1M37 46l-3-3M47 21l-1-4M73 21l1-4M83 46l3-3M99 68l4-2M100 82l4 1"/>
+      <path d="M22 42l-4-2M22 52l-4 1M34 24l-3-3M46 9l-1-4M74 9l1-4M86 24l3-3M98 42l4-2M98 52l4 1"/>
     </g>
-    <ellipse cx="60" cy="74" rx="41" ry="34" fill="url(#pg-bunny)"/>
-    <ellipse cx="42" cy="93" rx="17" ry="10" fill="#fff" opacity=".3"/>
-    <g fill="#4B2A35"><ellipse cx="45" cy="71" rx="3.6" ry="4.6"/><ellipse cx="75" cy="71" rx="3.6" ry="4.6"/></g>
-    <g fill="#fff"><circle cx="46.3" cy="69.4" r="1.3"/><circle cx="76.3" cy="69.4" r="1.3"/></g>
-    <ellipse cx="37" cy="81" rx="6" ry="3.6" fill="#FF7EA2" opacity=".55"/><ellipse cx="83" cy="81" rx="6" ry="3.6" fill="#FF7EA2" opacity=".55"/>
-    <path d="M57 80q3-2.5 6 0q-3 4-6 0Z" fill="#EC5F88"/>
-    <path d="M60 82v3.5M60 85.5q-4 4-7 1M60 85.5q4 4 7 1" fill="none" stroke="#8A3E59" stroke-width="1.8" stroke-linecap="round"/>`,
+    <path d="M60 69C69 69 76 72 81 75C83 76 84 79 84 81L84 88C84 91 82 94 79 94C77 94 75 91 75 88L75 98C75 101 74 103 70 104C66 105 62 103 60 100C58 103 54 105 50 104C46 103 45 101 45 98L45 88C45 91 43 94 41 94C38 94 36 91 36 88L36 81C36 79 37 76 39 75C44 72 51 69 60 69Z" fill="url(#pg-bunny)"/>
+    <ellipse cx="60" cy="65.8" rx="32.4" ry="22.2" fill="url(#pg-bunny-face)"/>
+    <ellipse cx="46" cy="55" rx="12" ry="5.2" fill="#fff" opacity=".12"/>
+    <g fill="#C98282"><ellipse cx="47" cy="66.8" rx="3.4" ry="3.4"/><ellipse cx="73" cy="66.8" rx="3.4" ry="3.4"/></g>
+    <ellipse cx="40.6" cy="73" rx="5.3" ry="4" fill="#EF8AAE" opacity=".3"/><ellipse cx="79.4" cy="73" rx="5.3" ry="4" fill="#EF8AAE" opacity=".3"/>
+    <path d="M56.1 67.5C56.9 66.4 63.1 66.4 63.9 67.5C64.7 68.3 64.2 69.4 63.1 70.1C62.2 70.8 61.1 71.7 60 71.7C58.9 71.7 57.8 70.8 56.9 70.1C55.8 69.4 55.3 68.3 56.1 67.5Z" fill="#FF8FB8"/>`,
 
   'dough-ball': () => {
     const uid = nextUid('dough');

@@ -40,6 +40,8 @@ const meta = {
   descriptor: '紧身袋脆球酱汁',
   cardMeta: '脆皮球 · 拖拽处混成浅蓝',
   bag: true, // 敲一敲声：有袋子更闷，没袋子更脆
+  knockPitch: 0.66,
+  knockMuffle: 0.5,
   tip: '紧身肤感袋裹着大大只的小海豹脆皮球，表情印在袋子表面不会被捏掉；袋子其他位置捏起来是软的，把白球捏碎后里面的白色内馅会掉出来，拖拽过的地方会被混成宝宝浅蓝色。',
   theme: {
     bg: '#B4DDFB',
@@ -90,6 +92,11 @@ const meta = {
               <radialGradient id="${uid}-ball-shade" cx=".5" cy=".42" r=".62">
                 <stop offset=".55" stop-color="#A08C70" stop-opacity="0"/>
                 <stop offset="1" stop-color="#A08C70" stop-opacity=".22"/>
+              </radialGradient>
+              <radialGradient id="${uid}-filling" cx=".4" cy=".34" r=".78">
+                <stop offset="0" stop-color="#FFFFFF"/>
+                <stop offset=".58" stop-color="#FFF9ED"/>
+                <stop offset="1" stop-color="#ECDDC2"/>
               </radialGradient>
               <!-- 被捏的位置只用一层柔和的透亮高光，不再变暗 -->
               <radialGradient id="${uid}-dent" cx=".5" cy=".5" r=".5">
@@ -152,9 +159,10 @@ const meta = {
                     <circle cx="${BALL.x}" cy="${BALL.y}" r="${BALL.r}" fill="none" stroke="#C9BEA9" stroke-width="1.6" opacity=".4"/>
                   </g>
                   <g clip-path="url(#${uid}-ball-clip)">
+                    <!-- 裂痕先画在脆壳上，再由破口内馅盖住，避免裂痕出现在内馅上 -->
+                    <g class="d-ball-cracks"></g>
                     <g class="d-ball-holes"></g>
                     <g class="d-ball-fill"></g>
-                    <g class="d-ball-cracks"></g>
                   </g>
                 </g>
 
@@ -277,11 +285,16 @@ const meta = {
         if (btn.dataset.color.toUpperCase() === currentColor) return;
         setColor(btn.dataset.color, { sound: true });
         resetDolphin();
+        ctx.refreshKnock?.();
         ctx.toast(`已换成${btn.title}，重新开捏吧`);
       });
     });
     customInput.addEventListener('input', () => setColor(customInput.value, { sound: false }));
-    customInput.addEventListener('change', () => ctx.sound.click());
+    customInput.addEventListener('change', () => {
+      resetDolphin();
+      ctx.refreshKnock?.();
+      ctx.sound.click();
+    });
 
     const savedRaw = ctx.prefs.dolphinColor || DEFAULT_COLOR;
     const savedColor = LEGACY_DEFAULTS.includes(String(savedRaw).toUpperCase()) ? DEFAULT_COLOR : savedRaw;
@@ -473,9 +486,9 @@ const meta = {
         if (!zone.patch) {
           const patch = document.createElementNS(SVG_NS, 'path');
           patch.setAttribute('class', 'd-ball-hole');
-          patch.setAttribute('fill', '#FFFDF7');
-          patch.setAttribute('stroke', '#D9C9AE');
-          patch.setAttribute('stroke-width', '1.4');
+          patch.setAttribute('fill', `url(#${uid}-filling)`);
+          patch.setAttribute('stroke', '#C7AD86');
+          patch.setAttribute('stroke-width', '2');
           ballHolesLayer.appendChild(patch);
           zone.patch = patch;
           freshPatch = true;
@@ -494,7 +507,7 @@ const meta = {
         ballHolesLayer.appendChild(gleam);
         window.setTimeout(() => gleam.remove(), 950);
 
-        addBallFill({ x: zone.x, y: zone.y }, drag, level >= 3 ? 2 : 1);
+        addBallFill({ x: zone.x, y: zone.y }, drag, level >= 3 ? 3 : 2);
       }
       addBallCrackAt(zone, level, isNew);
       addBallShards(zone, level, isNew);
@@ -502,13 +515,13 @@ const meta = {
     }
 
     function addBallFill(p, drag, count) {
-      const colors = ['#FFFDF8', '#FFF8EC', '#F8F2E6', '#FFFFFF'];
+      const colors = ['#FFFFFF', '#FFFDF7', '#FFF7EA', '#FFFFFF'];
       for (let i = 0; i < count; i += 1) {
         const a = rand(0, Math.PI * 2);
         const rr = rand(0, 18 + count * 3);
         const cx = clamp(p.x + Math.cos(a) * rr, BALL.x - BALL.r * 0.7, BALL.x + BALL.r * 0.7);
         const cy = clamp(p.y + Math.sin(a) * rr, BALL.y - BALL.r * 0.7, BALL.y + BALL.r * 0.7);
-        const r = drag ? rand(5, 9) : rand(7, 12);
+        const r = drag ? rand(5, 9) : rand(8, 13);
         const blob = document.createElementNS(SVG_NS, 'ellipse');
         blob.setAttribute('cx', cx.toFixed(1));
         blob.setAttribute('cy', cy.toFixed(1));
@@ -516,9 +529,9 @@ const meta = {
         blob.setAttribute('ry', (r * rand(0.72, 1)).toFixed(1));
         blob.setAttribute('transform', `rotate(${rand(-40, 40).toFixed(0)} ${cx.toFixed(1)} ${cy.toFixed(1)})`);
         blob.setAttribute('fill', pick(colors));
-        blob.setAttribute('stroke', '#EDE3D2');
-        blob.setAttribute('stroke-width', '1');
-        blob.setAttribute('opacity', rand(0.86, 0.97).toFixed(2));
+        blob.setAttribute('stroke', '#CEB892');
+        blob.setAttribute('stroke-width', '1.2');
+        blob.setAttribute('opacity', '1');
         blob.setAttribute('class', 'd-ball-fill-blob');
         ballFillLayer.appendChild(blob);
       }

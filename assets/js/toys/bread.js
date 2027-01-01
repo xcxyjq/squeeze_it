@@ -57,14 +57,14 @@ const meta = {
                 <stop offset="1" stop-color="#D8BD96" stop-opacity="0"/>
               </radialGradient>
               <clipPath id="${uid}-clip"><path d="${TOAST_PATH}"/></clipPath>
-              <clipPath id="${uid}-crumb-clip"><path d="${TOAST_PATH}" transform="translate(200 202) scale(.855) translate(-200 -202)"/></clipPath>
+              <clipPath id="${uid}-crumb-clip"><path d="${TOAST_PATH}" transform="translate(200 202) scale(.885) translate(-200 -202)"/></clipPath>
             </defs>
 
             <path class="bread-crust" d="${TOAST_PATH}" fill="url(#${uid}-crust)" stroke="#A96731" stroke-width="3.5" stroke-opacity=".55"/>
             <path d="M84 132C96 88 136 60 184 51" fill="none" stroke="#FFDDA8" stroke-width="9" stroke-linecap="round" opacity=".48"/>
             <g clip-path="url(#${uid}-clip)">
               <path d="${TOAST_PATH}" fill="url(#${uid}-crumb-shade)"/>
-              <g transform="translate(200 202) scale(.855) translate(-200 -202)">
+              <g transform="translate(200 202) scale(.885) translate(-200 -202)">
                 <path d="${TOAST_PATH}" fill="url(#${uid}-crumb)" stroke="#F3DFC0" stroke-width="6"/>
               </g>
               <!-- 面包芯的细密气孔和柔软纹理 -->

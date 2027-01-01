@@ -510,7 +510,7 @@ export function mountChemPouch(root, ctx, cfg) {
   const extraLabel = extra.querySelector('.chem-extra-label');
   const extraNum = extra.querySelector('.chem-extra-num');
   let blockEls = blocks.map((b) => svg.querySelector(`.chem-block[data-block="${b.index}"]`));
-  const FLASH_MS = 1800;
+  const FLASH_MS = 3600;
   let reacted = false;
   let flashActive = false;
   let flashTimer = null;
@@ -541,7 +541,7 @@ export function mountChemPouch(root, ctx, cfg) {
     const broken = blocks.filter((b) => b.broken).length;
     if (cfg.flash) {
       extraLabel.textContent = flashActive ? '亮了一下，正在褪色' : cfg.idleLabel;
-      extraNum.textContent = flashActive ? `${broken}/${blocks.length} 块 · 蓝 → 淡紫` : `${broken}/${blocks.length} 块`;
+      extraNum.textContent = flashActive ? `${broken}/${blocks.length} 块 · 亮蓝青绿 → 淡紫` : `${broken}/${blocks.length} 块`;
       extra.classList.toggle('is-hot', flashActive);
       return;
     }
@@ -997,12 +997,12 @@ export function mountChemPouch(root, ctx, cfg) {
     el.setAttribute('cy', cy.toFixed(1));
     el.setAttribute('rx', (24 + Math.min(30, mag * 1.5)).toFixed(1));
     el.setAttribute('ry', (10 + Math.min(8, mag * 0.35)).toFixed(1));
-    el.setAttribute('fill', Math.random() < 0.5 ? '#BFF4FF' : '#D7C2FF');
+    el.setAttribute('fill', pick(['#8FF4FF', '#7FF2D8', '#B7F5F0', '#C7B0FF']));
     el.setAttribute('opacity', '.7');
     el.setAttribute('class', 'chem-glow-flow');
     el.setAttribute('transform', `rotate(${angle.toFixed(0)} ${cx.toFixed(1)} ${cy.toFixed(1)})`);
     glowFlowLayer.appendChild(el);
-    later(() => el.remove(), 860);
+    later(() => el.remove(), 1600);
   }
 
   function createLocalLiquid(origin, size = 52) {
@@ -1044,10 +1044,10 @@ export function mountChemPouch(root, ctx, cfg) {
     // 捏碎的块越多、颜色越往淡紫走，亮光范围越大
     const brokenNow = blocks.filter((b) => b.broken).length;
     const progress = Math.min(1, Math.max(0, (brokenNow - 1) / Math.max(1, blocks.length - 1)));
-    const glowR = blockSize * (1.72 + progress * 0.95);
+    const glowR = blockSize * (1.72 + progress * 3.62);
 
     // 液体里被捏碎的这一块先变色发亮，再慢慢暗下去；不改变整袋背景
-    createLocalLiquid(origin, blockSize * (1 + progress * 0.34));
+    createLocalLiquid(origin, blockSize * (1 + progress * 1.68));
 
     const halo = document.createElementNS(SVG_NS, 'path');
     halo.setAttribute('d', organicBlobPath(cx, cy, glowR, glowR * 0.88));
@@ -1056,7 +1056,7 @@ export function mountChemPouch(root, ctx, cfg) {
     glowFlowLayer.appendChild(halo);
 
     const core = document.createElementNS(SVG_NS, 'path');
-    core.setAttribute('d', organicBlobPath(cx, cy, blockSize * 0.78, blockSize * 0.66));
+    core.setAttribute('d', organicBlobPath(cx, cy, blockSize * (0.78 + progress * 0.78), blockSize * (0.66 + progress * 0.66)));
     core.setAttribute('fill', '#9FC8FF');
     core.setAttribute('class', 'chem-local-glow chem-local-core');
     glowFlowLayer.appendChild(core);
@@ -1079,15 +1079,8 @@ export function mountChemPouch(root, ctx, cfg) {
     if (cfg.inflate) {
       // 碳酸反应：粉末落水后持续嘶嘶冒泡，气泡声由密到疏，不抢清脆的 pop
       // 用一条连续的长气声模拟反应，而不是把同一声效切成多次重播。
-      ctx.sound.fizz(rand(0.96, 1.06), 3.4);
-      ctx.sound.sizzle(rand(1.05, 1.28), 3.05);
-    } else {
-      ctx.sound.pop();
-      ctx.sound.sizzle(rand(0.9, 1.15), 0.6);
-      later(() => {
-        ctx.sound.sizzle(rand(1.05, 1.25), 0.5);
-        ctx.sound.squish(rand(0.9, 1.05));
-      }, 180);
+      ctx.sound.fizz(rand(0.96, 1.06), 6.8);
+      ctx.sound.sizzle(rand(1.05, 1.28), 6.1);
     }
 
     const burstColors = [...cfg.burstColors, '#FFFFFF'];
@@ -1111,9 +1104,9 @@ export function mountChemPouch(root, ctx, cfg) {
     if (!cfg.inflate) return;
     growAir(amount);
     if (bubbleCount > 0) createSteadyBubbles(origin || lastBrokenOrigin || { x: 200, y: 300 }, bubbleCount);
-    ctx.sound.fizz(rand(0.95, 1.1), 2.25);
+    ctx.sound.fizz(rand(0.95, 1.1), 4.5);
     ctx.sound.gurgle(rand(0.9, 1.12));
-    ctx.sound.sizzle(rand(1.12, 1.42), 2.05);
+    ctx.sound.sizzle(rand(1.12, 1.42), 4.1);
     ctx.spawnBurst(event.clientX, event.clientY, {
       count: cfg.inflate ? 6 : 4,
       colors: [...cfg.burstColors, '#FFFFFF'],
@@ -1128,7 +1121,6 @@ export function mountChemPouch(root, ctx, cfg) {
       triggerFlash(origin, blockSize);
       playReactFx(event);
       createBubbles(randInt(12, 16), origin);
-      ctx.sound.gurgle(rand(0.96, 1.12));
       updateExtra();
       return;
     }
@@ -1186,7 +1178,9 @@ export function mountChemPouch(root, ctx, cfg) {
     const lx = dx * cx - dy * sn;
     const ly = dx * sn + dy * cx;
     addBlockCrack(block, lx, ly);
-    ctx.sound.crisp(rand(0.92, 1.14), { strength: 0.95 });
+    const justBroke = block.hits >= 2;
+    // 荧光款脆皮块被捏爆时只响一声清脆的“咔”，不再叠气泡 / 黏腻声
+    if (!(cfg.flash && justBroke)) ctx.sound.crisp(rand(0.92, 1.14), { strength: 0.95 });
     ctx.spawnBurst(event.clientX, event.clientY, {
       count: 5,
       colors: [block.fill, block.tint, '#FFFFFF', '#FFF5DC'],
@@ -1195,12 +1189,16 @@ export function mountChemPouch(root, ctx, cfg) {
       shape: 'square',
     });
 
-    const justBroke = block.hits >= 2;
     if (justBroke) {
       block.broken = true;
       blockEls[block.index].classList.add('is-broken');
       addCrumbs(block);
-      ctx.sound.crunch(rand(0.98, 1.18));
+      if (cfg.flash) {
+        ctx.sound.snap();
+        ctx.sound.waterSplash(rand(1.0, 1.18));
+      } else {
+        ctx.sound.crunch(rand(0.98, 1.18));
+      }
       ctx.spawnBurst(event.clientX, event.clientY, {
         count: 12,
         colors: [block.fill, block.tint, '#FFFFFF', ...cfg.burstColors],

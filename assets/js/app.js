@@ -1,21 +1,21 @@
 // 捏它吧 · 主程序：图鉴、筛选、工作台切换（保留每款捏坏的状态）、音效、访客统计与页面小交互
 import { CATEGORIES, CATEGORY_ORDER, clamp, formatNumber, prefersReducedMotion, pick, rand } from './utils.js';
-import { SoundEngine } from './audio.js';
-import { ensurePreviewDefs, previewSvg } from './previews.js';
+import { SoundEngine } from './audio.js?v=20270101r';
+import { ensurePreviewDefs, previewSvg } from './previews.js?v=20270101r';
 import { initComments } from './comments.js';
 
-import duckEgg from './toys/duckEgg.js';
-import dolphin from './toys/dolphin.js';
-import sodaBubbles from './toys/sodaBubbles.js';
-import osmanthusBall from './toys/osmanthusBall.js';
-import mintChoco from './toys/mintChoco.js';
-import milkStick from './toys/milkStick.js';
-import sweetPotato from './toys/sweetPotato.js';
-import luminol from './toys/luminol.js';
-import bread from './toys/bread.js';
-import bunny from './toys/bunny.js';
-import doughBall from './toys/doughBall.js';
-import siliconePaw from './toys/siliconePaw.js';
+import duckEgg from './toys/duckEgg.js?v=20270101r';
+import dolphin from './toys/dolphin.js?v=20270101r';
+import sodaBubbles from './toys/sodaBubbles.js?v=20270101r';
+import osmanthusBall from './toys/osmanthusBall.js?v=20270101r';
+import mintChoco from './toys/mintChoco.js?v=20270101r';
+import milkStick from './toys/milkStick.js?v=20270101r';
+import sweetPotato from './toys/sweetPotato.js?v=20270101r';
+import luminol from './toys/luminol.js?v=20270101r';
+import bread from './toys/bread.js?v=20270101r';
+import bunny from './toys/bunny.js?v=20270101r';
+import doughBall from './toys/doughBall.js?v=20270101r';
+import siliconePaw from './toys/siliconePaw.js?v=20270101r';
 
 const TOYS = [duckEgg, sweetPotato, dolphin, sodaBubbles, luminol, osmanthusBall, mintChoco, milkStick, bread, bunny, doughBall, siliconePaw];
 const PREFS_KEY = 'squeeze-lab-prefs-v1';
@@ -69,6 +69,13 @@ const ctx = {
   sound,
   prefs,
   savePrefs,
+  // 换色后相当于换了一只新的捏捏，重新给当前脆皮款装上“敲一敲”
+  refreshKnock() {
+    const entry = instances.get(currentToyId);
+    if (!entry) return;
+    entry.knocked = false;
+    entry.installKnockButton?.();
+  },
   setExtra(markup) {
     const target = mountingExtraWrap || els.toyExtra;
     target.innerHTML = markup;
@@ -329,6 +336,7 @@ function ensureInstance(toy) {
   if (instances.has(toy.id)) return instances.get(toy.id);
   const root = document.createElement('div');
   root.className = 'toy-root';
+  root.dataset.toy = toy.id;
   const extraWrap = document.createElement('div');
   extraWrap.className = 'toy-extra-inner';
   let instance;
@@ -758,7 +766,7 @@ async function initVisitors() {
 function initOfflineSupport() {
   if (!('serviceWorker' in navigator)) return;
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch((error) => {
+    navigator.serviceWorker.register('sw.js?v=20270101r').catch((error) => {
       console.warn('[捏它吧] 离线缓存注册失败：', error);
     });
   });
